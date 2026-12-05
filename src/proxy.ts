@@ -3,6 +3,11 @@ import type { NextRequest } from "next/server";
 import { trackPageview } from "@/lib/analytics-track";
 
 function shouldTrackPageview(request: NextRequest): boolean {
+  // Skip HEAD requests
+  if (request.method === "HEAD") {
+    return false;
+  }
+  
   if (request.method !== "GET") {
     return false;
   }
@@ -14,11 +19,21 @@ function shouldTrackPageview(request: NextRequest): boolean {
   }
 
   const headers = request.headers;
+  const accept = headers.get("accept") || "";
+  const secFetchDest = headers.get("sec-fetch-dest");
+  
+  // Skip Next.js Router prefetch and RSC requests
+  // Prefetch/RSC indicators: text/x-component accept, specific headers, or sec-fetch-dest: empty without HTML accept
+  // Real page loads: sec-fetch-dest: document with text/html accept
   if (
     headers.get("next-router-prefetch") || 
+    headers.get("next-router-state-tree") ||
     headers.get("purpose") === "prefetch" ||
+    headers.get("sec-purpose") === "prefetch" ||
     headers.get("rsc") ||
-    request.nextUrl.searchParams.has("_rsc")
+    request.nextUrl.searchParams.has("_rsc") ||
+    accept.includes("text/x-component") ||
+    (secFetchDest === "empty")
   ) {
     return false;
   }
