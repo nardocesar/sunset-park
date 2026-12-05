@@ -1,5 +1,3 @@
-"use client";
-
 import Link from "next/link";
 
 export default function Footer() {
@@ -59,7 +57,7 @@ export default function Footer() {
         </div>
 
         <div className="mt-8 pt-6 border-t border-plank-edge/30 text-center text-sm text-sand/60">
-          <p>&copy; {new Date().getFullYear()} CODEVERSE. An original game inspired by co-op puzzle platformers.</p>
+          <p>&copy; 2024-2026 CODEVERSE. An original game inspired by co-op puzzle platformers.</p>
         </div>
       </div>
     </footer>

@@ -35,33 +35,28 @@ O estado vive em arquivos, não na sua memória:
 - `PROGRESS.md` — ledger de obrigações: cada mecânica/feature com status
   (`todo` | `investigando` | `implementado` | `verificado` | `bloqueado`),
   link para as notas de RE e para os testes que a cobrem.
-- `docs/re/<mecanica>.md` — achados de engenharia reversa, separados em
-  **Observado** (com Evidence IDs do REA), **Inferido** e **Desconhecido**.
+- `docs/design/<mecanica>.md` — especificações de design, separadas em
+  **Especificado**, **Implementado** e **Pendente**.
   Inclua constantes numéricas (gravidade, velocidade, altura de pulo, coyote
-  time etc.) com a fonte de cada uma.
+  time etc.) com a justificativa de cada uma.
 
 Se `PROGRESS.md` não existir, esta é a iteração 0: execute a **Fase 0** e pare.
 
 ## Fase 0 — Bootstrap (só na primeira iteração)
 
-1. **Localizar o alvo.** Procure a instalação do jogo (ex.:
-   `~/Library/Application Support/Steam/steamapps/common/` no macOS). Se não
-   encontrar um único alvo claro, **pare e pergunte o caminho ao Carlos**. Não
-   chute.
-2. **Identificar o runtime.** É Unity? Mono (`Managed/Assembly-CSharp.dll`) ou
-   IL2CPP (`GameAssembly` + `global-metadata.dat`)?
-   - Mono → `inspect_managed_artifact` e `inspect_managed_members` no
-     `Assembly-CSharp.dll`.
-   - IL2CPP/nativo → `open_binary` e as ferramentas nativas
-     (`binary_overview`, `search_procedures`, `procedure_pseudo_code`).
-   - Bundle `.app`/archive → `open_binary` + `inspect_artifact` para inventário.
+1. **Definir o escopo.** Revise os requisitos do projeto e confirme que todos
+   os assets e mecânicas são criações originais próprias do Sunset Park. Não
+   use inspiração direta de código ou assets comerciais proprietários.
+2. **Identificar as mecânicas.** Liste as funcionalidades core do jogo: física
+   de plataforma, multiplayer cooperativo, mecânicas de puzzle (empilhamento,
+   chave/porta, corda compartilhada, etc.).
 3. Faça um mapa inicial: classes de jogador, controle, física, objetos de fase
    (chave, porta, botão, bloco empurrável, plataforma móvel), câmera e fluxo de
-   fase. Registre em `docs/re/00-overview.md`.
+   fase. Registre em `docs/design/00-overview.md`.
 4. Monte o scaffold: `create-next-app` (TS, Tailwind, App Router, `--yes`),
    Drizzle + Postgres local (`docker compose` com `postgres:16`), Vitest,
    Playwright, scripts `lint`, `typecheck`, `test`, `test:e2e`.
-5. Crie `PROGRESS.md` com o backlog abaixo, refinado pelo que o REA mostrou.
+5. Crie `PROGRESS.md` com o backlog abaixo.
 6. Rode a verificação, commite e encerre a iteração.
 
 ## Backlog inicial (hipóteses; confirme cada uma com o REA)
@@ -86,20 +81,18 @@ Se `PROGRESS.md` não existir, esta é a iteração 0: execute a **Fase 0** e pa
 
 ## Cada iteração (depois da Fase 0)
 
-1. **Orientar.** Leia `PROGRESS.md`, `git log --oneline -15` e as notas de RE
-   da próxima mecânica. Escolha **um** item: o primeiro `investigando`, senão o
-   primeiro `todo` cujas dependências estão `verificado`.
-2. **Investigar com o REA** (só o necessário para esse item):
-   - Comece pela classe/método relevante já mapeado; use buscas focadas, não
-     varreduras repetidas. Reaproveite Evidence e sessões existentes
-     (`binary_session`, `get_evidence_bundle` com filtros) antes de reanalisar.
-   - Se a estática não fecha a dúvida (ex.: valor efetivo de uma constante,
-     sensação do pulo), use observação em runtime (`capture_native_ui_scenario`
-     / `capture_process_scenario`) com escopo declarado.
-   - Registre achados em `docs/re/<mecanica>.md` com Evidence IDs. O que não
-     for confirmado vira `record_unknown` e uma escolha de design explícita.
+1. **Orientar.** Leia `PROGRESS.md`, `git log --oneline -15` e as notas de
+   design da próxima mecânica. Escolha **um** item: o primeiro `investigando`,
+   senão o primeiro `todo` cujas dependências estão `verificado`.
+2. **Planejar a mecânica** (só o necessário para esse item):
+   - Revise a especificação de design em `docs/design/<mecanica>.md`.
+   - Identifique os valores e constantes necessários (gravidade, velocidade,
+     altura de pulo, etc.) com base em boas práticas de game design e testes
+     iterativos próprios.
+   - Registre decisões de design e valores escolhidos. O que não for
+     confirmado vira `record_unknown` e uma escolha de design explícita.
 3. **Especificar e testar primeiro (TDD).** Escreva testes Vitest para a regra
-   usando os valores observados (ex.: "jogador A sobre B se move junto quando B
+   usando os valores planejados (ex.: "jogador A sobre B se move junto quando B
    anda"; "porta só abre com a chave"; "fase termina só com todos na porta").
    Veja-os falhar.
 4. **Implementar** o mínimo para passar, na engine em TS puro
@@ -108,19 +101,16 @@ Se `PROGRESS.md` não existir, esta é a iteração 0: execute a **Fase 0** e pa
 5. **Verificar (close the loop)** — tudo precisa passar antes do commit:
    - `npm run lint && npm run typecheck && npm test`
    - Para itens jogáveis: suba o app, rode o Playwright e capture tela do jogo
-     no navegador (`capture_web_screenshot` / `capture_browser_scenario` do
-     REA ou o Playwright). Confira visualmente que a mecânica funciona.
+     no navegador. Confira visualmente que a mecânica funciona.
    - Se houver mudança de schema: migration gerada e aplicada no Postgres local.
 6. **Registrar.** Atualize o status no `PROGRESS.md` (`verificado` só com teste
    + verificação no navegador), commite com mensagem clara
    (`feat(engine): jogadores empilháveis` etc.).
-7. **Relatar** em 3 a 5 linhas: o que foi feito, evidência usada, o que ficou
-   desconhecido, próximo item.
+7. **Relatar** em 3 a 5 linhas: o que foi feito, próximo item.
 
 ## Quando parar ou pedir ajuda
 
-- **Pare e pergunte** se: o alvo não for encontrado; o REA falhar 2 a 3 vezes
-  na mesma operação; uma decisão for de arquitetura (online, autoridade de
+- **Pare e pergunte** se: uma decisão for de arquitetura (online, autoridade de
   rede, troca de stack); ou um teste não passar após 3 tentativas honestas.
   Marque o item como `bloqueado` com o motivo antes de parar.
 - **Encerre o loop** quando todos os itens de 1 a 11 estiverem `verificado` e

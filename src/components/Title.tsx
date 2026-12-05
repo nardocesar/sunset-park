@@ -12,6 +12,7 @@ import AuthModal from "./AuthModal";
 import SunsetPassModal from "./SunsetPassModal";
 import CosmeticsPicker from "./CosmeticsPicker";
 import PrivateRoomModal from "./PrivateRoomModal";
+import { trackClientEvent } from "@/lib/trackClientEvent";
 import type { CosmeticType } from "@/game/cosmetics";
 
 const BG_SCALE = 4;
@@ -172,7 +173,10 @@ export default function Title() {
             {process.env.NEXT_PUBLIC_PAYMENTS_ENABLED !== "false" && (
               <button
                 type="button"
-                onClick={() => setShowPassModal(true)}
+                onClick={() => {
+                  trackClientEvent("pass_clicked");
+                  setShowPassModal(true);
+                }}
                 className="w-full rounded bg-gold/20 border-2 border-gold px-4 py-2 font-western text-gold hover:bg-gold/30 transition-colors"
               >
                 ⭐ Sunset Pass

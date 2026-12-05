@@ -71,3 +71,26 @@ export const playerEquipped = pgTable("player_equipped", {
   trail: text("trail"),
   badge: boolean("badge").notNull().default(false),
 });
+
+// Analytics: pageviews
+export const pageviews = pgTable("pageviews", {
+  id: serial("id").primaryKey(),
+  path: text("path").notNull(),
+  referrerHost: text("referrer_host"),
+  utmSource: text("utm_source"),
+  utmMedium: text("utm_medium"),
+  utmCampaign: text("utm_campaign"),
+  country: text("country"),
+  deviceType: text("device_type"),
+  visitorHash: text("visitor_hash").notNull(),
+  createdAt: timestamp("created_at").notNull().defaultNow(),
+});
+
+// Analytics: game/funnel events
+export const analyticsEvents = pgTable("analytics_events", {
+  id: serial("id").primaryKey(),
+  eventName: text("event_name").notNull(),
+  visitorHash: text("visitor_hash"),
+  metadata: jsonb("metadata"),
+  createdAt: timestamp("created_at").notNull().defaultNow(),
+});
