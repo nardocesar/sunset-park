@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import type { NextRequest } from "next/server";
+import type { NextRequest, NextFetchEvent } from "next/server";
 
 function shouldTrackPageview(request: NextRequest): boolean {
   // Only track GET requests
@@ -28,32 +28,37 @@ function shouldTrackPageview(request: NextRequest): boolean {
   return true;
 }
 
-export async function middleware(request: NextRequest) {
+export async function middleware(request: NextRequest, event: NextFetchEvent) {
   // Track pageviews by forwarding to Node.js API route (edge-safe, no DB imports)
   if (shouldTrackPageview(request)) {
-    const url = new URL("/api/analytics/pageview", request.url);
+    // Use request.nextUrl.origin to get the correct internal URL under custom server.ts
+    // This resolves to the actual server origin (e.g., http://localhost:8080 or production URL)
+    const apiUrl = new URL("/api/analytics/pageview", request.nextUrl.origin);
     
-    // Fire and forget - don't await to avoid blocking the response
-    fetch(url, {
-      method: "POST",
-      headers: {
-        "content-type": "application/json",
-        "user-agent": request.headers.get("user-agent") || "",
-        "x-forwarded-for": request.headers.get("x-forwarded-for") || "",
-        "x-real-ip": request.headers.get("x-real-ip") || "",
-        "cf-ipcountry": request.headers.get("cf-ipcountry") || "",
-        "x-vercel-ip-country": request.headers.get("x-vercel-ip-country") || "",
-      },
-      body: JSON.stringify({
-        path: request.nextUrl.pathname,
-        referrer: request.headers.get("referer") || null,
-        utmSource: request.nextUrl.searchParams.get("utm_source"),
-        utmMedium: request.nextUrl.searchParams.get("utm_medium"),
-        utmCampaign: request.nextUrl.searchParams.get("utm_campaign"),
-      }),
-    }).catch(() => {
-      // Silently ignore fetch errors - analytics should never break the site
-    });
+    // Use event.waitUntil to ensure fetch completes before request finishes
+    event.waitUntil(
+      fetch(apiUrl, {
+        method: "POST",
+        headers: {
+          "content-type": "application/json",
+          "user-agent": request.headers.get("user-agent") || "",
+          "x-forwarded-for": request.headers.get("x-forwarded-for") || "",
+          "x-real-ip": request.headers.get("x-real-ip") || "",
+          "cf-ipcountry": request.headers.get("cf-ipcountry") || "",
+          "x-vercel-ip-country": request.headers.get("x-vercel-ip-country") || "",
+        },
+        body: JSON.stringify({
+          path: request.nextUrl.pathname,
+          referrer: request.headers.get("referer") || null,
+          utmSource: request.nextUrl.searchParams.get("utm_source"),
+          utmMedium: request.nextUrl.searchParams.get("utm_medium"),
+          utmCampaign: request.nextUrl.searchParams.get("utm_campaign"),
+        }),
+      }).catch((error) => {
+        // Log errors for debugging but don't throw - analytics should never break the site
+        console.error("Analytics fetch error:", error);
+      })
+    );
   }
 
   return NextResponse.next();
