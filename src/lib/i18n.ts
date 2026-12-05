@@ -1,0 +1,143 @@
+// Simple i18n system with PT-BR and EN support
+
+export type Locale = "pt" | "en";
+
+export const translations = {
+  pt: {
+    // Title screen
+    "title.welcome": "Sunset Park",
+    "title.subtitle": "Jogo cooperativo online de 2 a 8 jogadores",
+    "title.nickname": "Apelido",
+    "title.createRoom": "Criar sala",
+    "title.joinRoom": "Código da sala",
+    "title.join": "Entrar",
+    "title.or": "ou",
+    "title.signIn": "Entrar com email",
+    "title.sunsetPass": "Sunset Pass",
+
+    // Lobby
+    "lobby.waiting": "Esperando jogadores...",
+    "lobby.host": "Anfitrião",
+    "lobby.ready": "Pronto",
+    "lobby.start": "Começar",
+    "lobby.pickLevel": "Escolher fase",
+    "lobby.random": "Aleatória",
+    "lobby.invite": "Convidar",
+    "lobby.shareWhatsApp": "Compartilhar no WhatsApp",
+
+    // Game
+    "game.restart": "R — Reiniciar",
+    "game.mute": "M — Som",
+    "game.exit": "Esc — Sair",
+    "game.level": "Fase",
+    "game.time": "Tempo",
+    "game.bestTime": "Recorde",
+
+    // Sunset Pass
+    "pass.title": "Sunset Pass",
+    "pass.price": "R$ 9,90",
+    "pass.description":
+      "Chapéus exclusivos, cores extras, distintivo de apoiador e salas privadas com nome personalizado",
+    "pass.features.hats": "Chapéus exclusivos",
+    "pass.features.colors": "Cores extras",
+    "pass.features.badge": "Distintivo de apoiador",
+    "pass.features.privateRooms": "Salas privadas",
+    "pass.buy": "Comprar via Pix",
+    "pass.alreadyOwned": "Você já possui o Sunset Pass!",
+    "pass.disabled": "Pagamentos desabilitados",
+
+    // Auth
+    "auth.signIn": "Entrar",
+    "auth.email": "Email",
+    "auth.sendLink": "Enviar link de acesso",
+    "auth.checkEmail": "Verifique seu email!",
+    "auth.linkSent": "Enviamos um link de acesso para o seu email. Clique nele para entrar.",
+    "auth.signOut": "Sair",
+
+    // Legal footer
+    "footer.company": "CODEVERSE SERVICOS DE TECNOLOGIA ME LTDA",
+    "footer.cnpj": "CNPJ 59.161.274/0001-05",
+    "footer.terms": "Termos de Uso",
+    "footer.privacy": "Política de Privacidade",
+    "footer.contact": "Contato",
+
+    // Errors
+    "error.invalidToken": "Link inválido ou expirado",
+    "error.expiredToken": "Link expirado",
+    "error.playerNotFound": "Jogador não encontrado",
+    "error.generic": "Algo deu errado",
+  },
+  en: {
+    // Title screen
+    "title.welcome": "Sunset Park",
+    "title.subtitle": "Online co-op game for 2 to 8 players",
+    "title.nickname": "Nickname",
+    "title.createRoom": "Create room",
+    "title.joinRoom": "Room code",
+    "title.join": "Join",
+    "title.or": "or",
+    "title.signIn": "Sign in with email",
+    "title.sunsetPass": "Sunset Pass",
+
+    // Lobby
+    "lobby.waiting": "Waiting for players...",
+    "lobby.host": "Host",
+    "lobby.ready": "Ready",
+    "lobby.start": "Start",
+    "lobby.pickLevel": "Pick level",
+    "lobby.random": "Random",
+    "lobby.invite": "Invite",
+    "lobby.shareWhatsApp": "Share on WhatsApp",
+
+    // Game
+    "game.restart": "R — Restart",
+    "game.mute": "M — Sound",
+    "game.exit": "Esc — Exit",
+    "game.level": "Level",
+    "game.time": "Time",
+    "game.bestTime": "Best time",
+
+    // Sunset Pass
+    "pass.title": "Sunset Pass",
+    "pass.price": "R$ 9.90",
+    "pass.description": "Exclusive hats, extra colors, supporter badge and private rooms with custom names",
+    "pass.features.hats": "Exclusive hats",
+    "pass.features.colors": "Extra colors",
+    "pass.features.badge": "Supporter badge",
+    "pass.features.privateRooms": "Private rooms",
+    "pass.buy": "Buy via Pix",
+    "pass.alreadyOwned": "You already own the Sunset Pass!",
+    "pass.disabled": "Payments disabled",
+
+    // Auth
+    "auth.signIn": "Sign In",
+    "auth.email": "Email",
+    "auth.sendLink": "Send sign-in link",
+    "auth.checkEmail": "Check your email!",
+    "auth.linkSent": "We sent a sign-in link to your email. Click it to sign in.",
+    "auth.signOut": "Sign Out",
+
+    // Legal footer
+    "footer.company": "CODEVERSE SERVICOS DE TECNOLOGIA ME LTDA",
+    "footer.cnpj": "CNPJ 59.161.274/0001-05",
+    "footer.terms": "Terms of Use",
+    "footer.privacy": "Privacy Policy",
+    "footer.contact": "Contact",
+
+    // Errors
+    "error.invalidToken": "Invalid or expired link",
+    "error.expiredToken": "Expired link",
+    "error.playerNotFound": "Player not found",
+    "error.generic": "Something went wrong",
+  },
+} as const;
+
+export function detectLocale(): Locale {
+  if (typeof navigator === "undefined") return "pt";
+  const lang = navigator.language.toLowerCase();
+  return lang.startsWith("pt") ? "pt" : "en";
+}
+
+export function t(key: keyof (typeof translations)["pt"], locale: Locale = "pt"): string {
+  return translations[locale][key] || translations.en[key] || key;
+}
