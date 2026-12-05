@@ -48,9 +48,11 @@ All priorities from the plan have been implemented:
 
 **Footer**: CNPJ 59.161.274/0001-05, company name, legal links, support email
 
-### 4. Optional (Deferred)
-- Solo/practice mode - not implemented (can be added later)
-- Touch controls - not implemented (can be added later)
+### 4. Optional
+- **Cosmetics UI** ✅: CosmeticsPicker component, equip hats/colors/trails
+- **OG Image** ✅: Dynamic generation via Next.js ImageResponse
+- Solo/practice mode - deferred (requires bot AI on client, complex)
+- Touch controls - deferred (can be added later)
 
 ### 5. Railway Deployment ✅
 - Updated `railway.json` with migrations + seed on start
@@ -98,10 +100,9 @@ See `.env.example` for complete list. Key ones:
 
 ### Technical
 
-**Missing Asset**:
-- [ ] Create `/public/og-image.png` (1200×630px) for social sharing
-  - Should show gameplay screenshot + "Sunset Park" branding
-  - Used by OpenGraph/Twitter cards
+**OG Image**:
+- ✅ Dynamic OpenGraph image at `/opengraph-image` (auto-generated)
+- Shows Sunset Park branding with sunset gradient
 
 **Scaling Limitation** (OK for launch, address later):
 - Rooms stored in memory (single Railway instance)
@@ -164,10 +165,10 @@ See `.env.example` for complete list. Key ones:
 
 ## 📁 Files Changed
 
-**6 commits, 18 files changed:**
+**9 commits, 30+ files changed:**
 - Removed: `docs/re/*` (10 files), `tools/il2cpp_*` (3 files)
-- Added: 20+ new files (API routes, lib utilities, legal pages, tests)
-- Modified: README, layouts, configs
+- Added: 30+ new files (API routes, lib utilities, legal pages, tests, UI components)
+- Modified: README, layouts, configs, Title component
 
 **Key Files**:
 - `src/db/schema.ts` - 5 new tables
@@ -176,6 +177,10 @@ See `.env.example` for complete list. Key ones:
 - `src/lib/email.ts` - Email sender abstraction
 - `src/app/api/**/*.ts` - 7 API routes
 - Legal pages: `src/app/{terms,privacy,contact}/page.tsx`
+- UI components: `AuthModal`, `SunsetPassModal`, `CosmeticsPicker`
+- `src/hooks/usePlayer.ts` - Player state management
+- `src/game/cosmetics.ts` - Cosmetics definitions
+- `src/app/opengraph-image.tsx` - Dynamic OG image
 - `DEPLOY.md` - Deployment guide
 
 ## 💰 Revenue Model
