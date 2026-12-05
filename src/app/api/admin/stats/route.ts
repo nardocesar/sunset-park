@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { sql } from "drizzle-orm";
+import { sql, gte, and, isNotNull } from "drizzle-orm";
 import { db } from "@/db";
 import { analyticsEvents, pageviews } from "@/db/schema";
 
@@ -40,37 +40,37 @@ export async function GET(request: NextRequest) {
     const dailyVisitors = await db
       .select({ count: sql<number>`COUNT(DISTINCT ${pageviews.visitorHash})` })
       .from(pageviews)
-      .where(sql`${pageviews.createdAt} >= ${oneDayAgo}`);
+      .where(gte(pageviews.createdAt, oneDayAgo));
 
     // 7-day unique visitors
     const weeklyVisitors = await db
       .select({ count: sql<number>`COUNT(DISTINCT ${pageviews.visitorHash})` })
       .from(pageviews)
-      .where(sql`${pageviews.createdAt} >= ${sevenDaysAgo}`);
+      .where(gte(pageviews.createdAt, sevenDaysAgo));
 
     // 30-day unique visitors
     const monthlyVisitors = await db
       .select({ count: sql<number>`COUNT(DISTINCT ${pageviews.visitorHash})` })
       .from(pageviews)
-      .where(sql`${pageviews.createdAt} >= ${thirtyDaysAgo}`);
+      .where(gte(pageviews.createdAt, thirtyDaysAgo));
 
     // Daily pageviews
     const dailyPageviews = await db
       .select({ count: sql<number>`COUNT(*)` })
       .from(pageviews)
-      .where(sql`${pageviews.createdAt} >= ${oneDayAgo}`);
+      .where(gte(pageviews.createdAt, oneDayAgo));
 
     // 7-day pageviews
     const weeklyPageviews = await db
       .select({ count: sql<number>`COUNT(*)` })
       .from(pageviews)
-      .where(sql`${pageviews.createdAt} >= ${sevenDaysAgo}`);
+      .where(gte(pageviews.createdAt, sevenDaysAgo));
 
     // 30-day pageviews
     const monthlyPageviews = await db
       .select({ count: sql<number>`COUNT(*)` })
       .from(pageviews)
-      .where(sql`${pageviews.createdAt} >= ${thirtyDaysAgo}`);
+      .where(gte(pageviews.createdAt, thirtyDaysAgo));
 
     // Top referrers (last 30 days)
     const topReferrers = await db
@@ -79,7 +79,7 @@ export async function GET(request: NextRequest) {
         count: sql<number>`COUNT(*)`,
       })
       .from(pageviews)
-      .where(sql`${pageviews.createdAt} >= ${thirtyDaysAgo} AND ${pageviews.referrerHost} IS NOT NULL`)
+      .where(and(gte(pageviews.createdAt, thirtyDaysAgo), isNotNull(pageviews.referrerHost)))
       .groupBy(pageviews.referrerHost)
       .orderBy(sql`COUNT(*) DESC`)
       .limit(10);
@@ -93,7 +93,7 @@ export async function GET(request: NextRequest) {
         count: sql<number>`COUNT(*)`,
       })
       .from(pageviews)
-      .where(sql`${pageviews.createdAt} >= ${thirtyDaysAgo} AND ${pageviews.utmSource} IS NOT NULL`)
+      .where(and(gte(pageviews.createdAt, thirtyDaysAgo), isNotNull(pageviews.utmSource)))
       .groupBy(pageviews.utmSource, pageviews.utmMedium, pageviews.utmCampaign)
       .orderBy(sql`COUNT(*) DESC`)
       .limit(10);
@@ -105,7 +105,7 @@ export async function GET(request: NextRequest) {
         count: sql<number>`COUNT(*)`,
       })
       .from(analyticsEvents)
-      .where(sql`${analyticsEvents.createdAt} >= ${thirtyDaysAgo}`)
+      .where(gte(analyticsEvents.createdAt, thirtyDaysAgo))
       .groupBy(analyticsEvents.eventName)
       .orderBy(sql`COUNT(*) DESC`);
 
@@ -117,7 +117,7 @@ export async function GET(request: NextRequest) {
       const result = await db
         .select({ count: sql<number>`COUNT(*)` })
         .from(analyticsEvents)
-        .where(sql`${analyticsEvents.createdAt} >= ${thirtyDaysAgo} AND ${analyticsEvents.eventName} = ${event}`);
+        .where(and(gte(analyticsEvents.createdAt, thirtyDaysAgo), sql`${analyticsEvents.eventName} = ${event}`));
       funnelCounts[event] = Number(result[0]?.count || 0);
     }
 
