@@ -49,10 +49,10 @@ export default function Footer() {
               <br />
               <br />
               <a
-                href={`mailto:${process.env.SUPPORT_EMAIL || "support@sunsetpark.com.br"}`}
+                href={`mailto:${process.env.NEXT_PUBLIC_SUPPORT_EMAIL || "contato@playsunsetpark.com"}`}
                 className="hover:text-gold transition-colors"
               >
-                {process.env.SUPPORT_EMAIL || "support@sunsetpark.com.br"}
+                {process.env.NEXT_PUBLIC_SUPPORT_EMAIL || "contato@playsunsetpark.com"}
               </a>
             </p>
           </div>

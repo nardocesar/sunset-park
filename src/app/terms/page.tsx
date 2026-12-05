@@ -79,7 +79,7 @@ export default function TermsPage() {
 
             <h3 className="text-xl font-semibold text-orange-800 mt-6">10. Contato</h3>
             <p>
-              Para questões sobre estes termos, entre em contato: {process.env.SUPPORT_EMAIL || "support@sunsetpark.com.br"}
+              Para questões sobre estes termos, entre em contato: {process.env.NEXT_PUBLIC_SUPPORT_EMAIL || "contato@playsunsetpark.com"}
             </p>
           </div>
         </section>
@@ -149,7 +149,7 @@ export default function TermsPage() {
 
             <h3 className="text-xl font-semibold text-orange-800 mt-6">10. Contact</h3>
             <p>
-              For questions about these terms, contact: {process.env.SUPPORT_EMAIL || "support@sunsetpark.com.br"}
+              For questions about these terms, contact: {process.env.NEXT_PUBLIC_SUPPORT_EMAIL || "contato@playsunsetpark.com"}
             </p>
           </div>
         </section>
