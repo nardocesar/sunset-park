@@ -3,7 +3,7 @@ import { getAbacateClient, SUNSET_PASS_PRICE_CENTS, paymentsEnabled } from "@/li
 import { verifySessionToken } from "@/lib/auth";
 import { db } from "@/db";
 import { players, purchases } from "@/db/schema";
-import { eq } from "drizzle-orm";
+import { eq, and } from "drizzle-orm";
 
 export async function POST(req: NextRequest) {
   if (!paymentsEnabled()) {
@@ -32,9 +32,7 @@ export async function POST(req: NextRequest) {
   const existingPurchase = await db
     .select()
     .from(purchases)
-    .where(eq(purchases.playerId, player.id))
-    .where(eq(purchases.product, "sunset_pass"))
-    .where(eq(purchases.status, "paid"))
+    .where(and(eq(purchases.playerId, player.id), eq(purchases.product, "sunset_pass"), eq(purchases.status, "paid")))
     .limit(1);
 
   if (existingPurchase.length > 0) {
@@ -46,8 +44,8 @@ export async function POST(req: NextRequest) {
     const siteUrl = process.env.SITE_URL || "http://localhost:3000";
 
     // Create checkout via Abacate Pay
-    const checkout = await abacate.billing.createBilling({
-      frequency: "one_time",
+    const response = await abacate.billing.create({
+      frequency: "ONE_TIME",
       methods: ["PIX"],
       products: [
         {
@@ -65,18 +63,23 @@ export async function POST(req: NextRequest) {
       },
     });
 
+    if (!response.data) {
+      console.error("Abacate Pay error:", response.error);
+      return NextResponse.json({ error: "Failed to create checkout" }, { status: 500 });
+    }
+
     // Create pending purchase record
     await db.insert(purchases).values({
       playerId: player.id,
       product: "sunset_pass",
-      abacateCheckoutId: checkout.id,
+      abacateCheckoutId: response.data.id,
       status: "pending",
       amountCents: SUNSET_PASS_PRICE_CENTS,
     });
 
     return NextResponse.json({
-      checkoutUrl: checkout.url,
-      checkoutId: checkout.id,
+      checkoutUrl: response.data.url,
+      checkoutId: response.data.id,
     });
   } catch (error) {
     console.error("Checkout creation failed:", error);
