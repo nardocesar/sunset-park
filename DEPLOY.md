@@ -4,7 +4,7 @@
 
 Before deploying to production, you need:
 
-1. **Domain**: Purchase and configure DNS for your domain (e.g., `sunsetpark.com.br`)
+1. **Domain**: Configure DNS for your domain (e.g., `playsunsetpark.com`)
 2. **Abacate Pay Account**: Sign up at https://abacatepay.com with CNPJ
 3. **Email Service**: Sign up for Resend (https://resend.com) for magic link emails
 4. **Railway Account**: For hosting (or Fly.io/Render with WebSocket support)
@@ -20,8 +20,8 @@ Copy `.env.example` to `.env` and fill in all values:
 DATABASE_URL=postgres://...
 
 # Site configuration
-SITE_URL=https://sunsetpark.com.br
-SUPPORT_EMAIL=support@sunsetpark.com.br
+SITE_URL=https://playsunsetpark.com
+NEXT_PUBLIC_SUPPORT_EMAIL=contato@playsunsetpark.com
 WHATSAPP_NUMBER=5511999999999  # Your support WhatsApp
 
 # JWT secret (generate with: openssl rand -base64 32)
@@ -33,10 +33,10 @@ ABACATEPAY_WEBHOOK_SECRET=<your-webhook-secret>
 
 # Email (from https://resend.com/api-keys)
 RESEND_API_KEY=<your-resend-key>
-FROM_EMAIL=noreply@sunsetpark.com.br
+FROM_EMAIL=noreply@playsunsetpark.com
 
 # Optional: Analytics
-PLAUSIBLE_DOMAIN=sunsetpark.com.br
+PLAUSIBLE_DOMAIN=playsunsetpark.com
 # or
 UMAMI_WEBSITE_ID=<your-umami-id>
 ```

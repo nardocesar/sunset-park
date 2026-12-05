@@ -112,8 +112,7 @@ See `.env.example` for complete list. Key ones:
 ### Pre-Launch Checklist
 
 **Domain** (~R$ 40-120/year):
-- [ ] Purchase `sunsetpark.com.br` via registro.br (requires CNPJ)
-- [ ] Configure DNS to point to Railway
+- [x] Configure DNS for `playsunsetpark.com` to point to Railway
 - [ ] Add custom domain in Railway dashboard
 - [ ] Verify HTTPS certificate active
 
@@ -121,7 +120,7 @@ See `.env.example` for complete list. Key ones:
 - [ ] Sign up at https://dashboard.abacatepay.com
 - [ ] Deploy site with legal pages + footer first
 - [ ] Submit verification (up to 3 business days)
-- [ ] Add webhook: `https://sunsetpark.com.br/api/webhooks/abacatepay?webhookSecret=<SECRET>`
+- [ ] Add webhook: `https://playsunsetpark.com/api/webhooks/abacatepay?webhookSecret=<SECRET>`
 - [ ] Test in sandbox mode
 - [ ] Confirm cosmetic digital goods allowed
 

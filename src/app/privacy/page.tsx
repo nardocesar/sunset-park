@@ -86,7 +86,7 @@ export default function PrivacyPage() {
             </ul>
             <p>
               Para exercer esses direitos, envie um email para:{" "}
-              {process.env.SUPPORT_EMAIL || "support@sunsetpark.com.br"}
+              {process.env.NEXT_PUBLIC_SUPPORT_EMAIL || "contato@playsunsetpark.com"}
             </p>
 
             <h3 className="text-xl font-semibold text-orange-800 mt-6">5. Cookies e Armazenamento Local</h3>
@@ -124,7 +124,7 @@ export default function PrivacyPage() {
               <br />
               CNPJ: 59.161.274/0001-05
               <br />
-              Email: {process.env.SUPPORT_EMAIL || "support@sunsetpark.com.br"}
+              Email: {process.env.NEXT_PUBLIC_SUPPORT_EMAIL || "contato@playsunsetpark.com"}
             </p>
           </div>
         </section>
@@ -198,7 +198,7 @@ export default function PrivacyPage() {
               <li>Obtain information about sharing</li>
             </ul>
             <p>
-              To exercise these rights, send an email to: {process.env.SUPPORT_EMAIL || "support@sunsetpark.com.br"}
+              To exercise these rights, send an email to: {process.env.NEXT_PUBLIC_SUPPORT_EMAIL || "contato@playsunsetpark.com"}
             </p>
 
             <h3 className="text-xl font-semibold text-orange-800 mt-6">5. Cookies and Local Storage</h3>
@@ -233,7 +233,7 @@ export default function PrivacyPage() {
               <br />
               CNPJ: 59.161.274/0001-05
               <br />
-              Email: {process.env.SUPPORT_EMAIL || "support@sunsetpark.com.br"}
+              Email: {process.env.NEXT_PUBLIC_SUPPORT_EMAIL || "contato@playsunsetpark.com"}
             </p>
           </div>
         </section>

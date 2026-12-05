@@ -23,7 +23,7 @@ export async function sendEmail(params: EmailParams): Promise<void> {
   }
 
   // Production: send via Resend
-  const fromEmail = process.env.FROM_EMAIL || "noreply@sunsetpark.com.br";
+  const fromEmail = process.env.FROM_EMAIL || "noreply@playsunsetpark.com";
 
   try {
     const response = await fetch("https://api.resend.com/emails", {
@@ -64,7 +64,7 @@ Este link expira em 1 hora.
 This link expires in 1 hour.
 
 ---
-Sunset Park - sunsetpark.com.br
+Sunset Park - playsunsetpark.com
 `.trim();
 
   const html = `
@@ -92,7 +92,7 @@ Sunset Park - sunsetpark.com.br
     <p>Este link expira em 1 hora.<br>
     This link expires in 1 hour.</p>
     <div class="footer">
-      Sunset Park - sunsetpark.com.br
+      Sunset Park - playsunsetpark.com
     </div>
   </div>
 </body>

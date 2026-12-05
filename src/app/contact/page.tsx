@@ -7,7 +7,7 @@ export const metadata: Metadata = {
 };
 
 export default function ContactPage() {
-  const supportEmail = process.env.SUPPORT_EMAIL || "support@sunsetpark.com.br";
+  const supportEmail = process.env.NEXT_PUBLIC_SUPPORT_EMAIL || "contato@playsunsetpark.com";
   const whatsappNumber = process.env.WHATSAPP_NUMBER || "5511999999999"; // Update with real number
 
   return (
