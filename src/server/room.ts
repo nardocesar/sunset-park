@@ -4,6 +4,7 @@ import { nextFreeCowboy } from "@/game/cowboys";
 import { STEP_MS } from "@/net/clock";
 import type { ClientMsg, ErrorCode, RoomView, ServerMsg } from "@/net/protocol";
 import { createMatch, type Match } from "./match";
+import { trackServerEvent } from "@/lib/analyticsServer";
 
 /** Quanto tempo um desconectado mantém o lugar (F5, queda de Wi-Fi). */
 export const GRACE_MS = 30_000;
@@ -175,6 +176,10 @@ export function createRoom(code: string, deps: RoomDeps, now: number, customName
         state = "playing";
         toSeats(startMsg());
         sendRoom();
+        
+        // Track level_started event
+        trackServerEvent("level_started", { slug, playerCount: seats.length });
+        
         return null;
       }
       case "toLobby":
@@ -214,6 +219,10 @@ export function createRoom(code: string, deps: RoomDeps, now: number, customName
     if (clearedAt === null && match.world().status === "cleared") {
       clearedAt = now;
       const timeMs = Math.round(match.world().frame * STEP_MS);
+      
+      // Track level_cleared event
+      trackServerEvent("level_cleared", { slug: slug!, playerCount: seats.length, timeMs });
+      
       deps
         .onCleared(slug!, seats.length, timeMs)
         .catch(() => null)

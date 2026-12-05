@@ -1,9 +1,14 @@
 import { db } from "@/db";
 import { analyticsEvents, pageviews } from "@/db/schema";
 
+function getAnalyticsSalt(): string {
+  // Fall back to JWT_SECRET if ANALYTICS_SALT is not set
+  return process.env.ANALYTICS_SALT || process.env.JWT_SECRET || "sunset-park-fallback";
+}
+
 async function getVisitorHash(ip: string | null, userAgent: string | null, date: string): Promise<string> {
   // Daily-rotating anonymous hash that doesn't store raw IPs
-  const salt = process.env.ANALYTICS_SALT || "sunset-park-analytics";
+  const salt = getAnalyticsSalt();
   const data = `${ip || "unknown"}:${userAgent || "unknown"}:${date}:${salt}`;
   
   // Use Web Crypto API (edge-compatible)

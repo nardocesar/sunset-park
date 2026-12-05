@@ -4,6 +4,7 @@ import { verifySessionToken } from "@/lib/auth";
 import { db } from "@/db";
 import { players, purchases } from "@/db/schema";
 import { eq, and } from "drizzle-orm";
+import { trackEvent } from "@/lib/analytics";
 
 export async function POST(req: NextRequest) {
   if (!paymentsEnabled()) {
@@ -76,6 +77,9 @@ export async function POST(req: NextRequest) {
       status: "pending",
       amountCents: SUNSET_PASS_PRICE_CENTS,
     });
+
+    // Track checkout_started event
+    await trackEvent("checkout_started", req, { product: "sunset_pass", amountCents: SUNSET_PASS_PRICE_CENTS });
 
     return NextResponse.json({
       checkoutUrl: response.data.url,

@@ -3,21 +3,30 @@ import { sql } from "drizzle-orm";
 import { db } from "@/db";
 import { analyticsEvents, pageviews } from "@/db/schema";
 
-function authorize(request: NextRequest): boolean {
+function authorize(request: NextRequest): { authorized: boolean; configured: boolean } {
   const adminToken = process.env.ADMIN_STATS_TOKEN;
   if (!adminToken) {
-    return false;
+    return { authorized: false, configured: false };
   }
 
   // Check header or query param
   const headerToken = request.headers.get("authorization")?.replace("Bearer ", "");
   const queryToken = request.nextUrl.searchParams.get("token");
 
-  return headerToken === adminToken || queryToken === adminToken;
+  const authorized = headerToken === adminToken || queryToken === adminToken;
+  return { authorized, configured: true };
 }
 
 export async function GET(request: NextRequest) {
-  if (!authorize(request)) {
+  const auth = authorize(request);
+  
+  if (!auth.configured) {
+    return NextResponse.json({ 
+      error: "Analytics stats endpoint not configured. Set ADMIN_STATS_TOKEN environment variable." 
+    }, { status: 503 });
+  }
+  
+  if (!auth.authorized) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 

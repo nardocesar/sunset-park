@@ -5,6 +5,7 @@ import { WebSocketServer, type WebSocket } from "ws";
 import { MAX_MSG, parseClientMsg, type ServerMsg } from "@/net/protocol";
 import { createRoom, type Room, type RoomDeps } from "./room";
 import { verifyEntitlementToken } from "@/lib/auth";
+import { trackServerEvent } from "@/lib/analyticsServer";
 
 const CODE_LETTERS = "ABCDEFGHJKLMNPQRSTUVWXYZ";
 /** Intervalo do laço das salas: curto para os quadros de 16,7 ms saírem no tempo. */
@@ -69,13 +70,21 @@ export function createHub(deps: Omit<RoomDeps, "newId">) {
           send({ t: "error", code: "not_found" });
           return ws.close(1000);
         }
+        const isNewRoom = !room;
         if (!room) {
           // Only pass customName if user has entitlement (silently ignore otherwise)
           const customName = hasEntitlement && msg.customName ? msg.customName.trim().slice(0, 32) : undefined;
           room = createRoom(newCode(), { ...deps, newId: randomUUID }, now, customName);
           rooms.set(room.code, room);
+          
+          // Track room_created event
+          trackServerEvent("room_created", { code: room.code, hasCustomName: !!customName });
         }
         const res = room.join(msg.nick, msg.token, send, now, entitlements);
+        if (res.ok && !isNewRoom) {
+          // Track room_joined event (only for joining existing rooms, not creation)
+          trackServerEvent("room_joined", { code: room.code });
+        }
         if (!res.ok) {
           send({ t: "error", code: res.code });
           return ws.close(1000);
