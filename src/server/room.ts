@@ -44,7 +44,7 @@ export function createRoom(code: string, deps: RoomDeps, now: number, customName
   /** Ids na ordem dos jogadores da partida (assento = índice). */
   let seats: string[] = [];
   let clearedAt: number | null = null;
-  let roomCustomName: string | undefined = customName;
+  const roomCustomName: string | undefined = customName;
 
   const find = (id: string) => members.find((m) => m.id === id);
   const view = (): RoomView => ({
