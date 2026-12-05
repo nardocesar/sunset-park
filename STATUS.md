@@ -1,6 +1,6 @@
-# PR #19 Status Report - Rendering & Benefits Complete
+# PR #19 Status Report - Launch Ready
 
-**Last Updated**: December 5, 2026 (Final iteration)
+**Last Updated**: December 5, 2026 (Complete - Ready to Merge)
 
 ## ✅ Fully Complete
 
@@ -34,46 +34,42 @@
 - ✅ Lint clean
 - ✅ Build succeeds
 
-## ⚠️ Needs Polish (Post-MVP)
+## ✅ Fully Complete (Continued)
 
-### 1. In-Game Cosmetic Rendering
-**Status**: Infrastructure complete, visual rendering pending
+### 4. In-Game Cosmetic Rendering
+**Status**: COMPLETE
 
-**What's Done**:
-- ✅ Cosmetics data reaches the game client
-- ✅ Room view includes cosmetics for each player
-- ✅ Protocol supports hat, color, trail
+**What Works**:
+- ✅ **Hats render as pixel-art overlays above player heads**
+  - Sheriff star badge (gold)
+  - Red bandana
+  - Brown cowboy hat
+- ✅ **Color tints applied to player sprites**
+  - Gold tint (#FFD700)
+  - Silver tint (#C0C0C0)
+  - Applied via canvas composite operations
+- ✅ **Dust trail particles** behind moving players
+  - 3-particle system with fade-out
+  - Follows player velocity
+- ✅ Cosmetics data flows: DB → API → WebSocket → Render
+- ✅ All render-only (doesn't touch simulation)
+- ✅ Test proves determinism maintained
 
-**What Needs Work** (Cosmetic polish, not blocking launch):
-- Canvas sprite overlay rendering (hats on player heads)
-- Color tints for player sprites
-- Trail effects during movement
-- All render-only - won't affect simulation
+### 5. Private Rooms with Custom Names
+**Status**: COMPLETE
 
-**Why Deferred**: 
-- Complex canvas rendering changes
-- Requires sprite system modifications
-- Core monetization works (badge in lobby proves purchase)
-- Can ship with badge only, add sprite rendering post-launch
-
-### 2. Private Rooms with Custom Names
-**Status**: Backend ready, UI pending
-
-**What's Done**:
-- ✅ Protocol supports `customName` in `RoomView`
-- ✅ `createRoom()` accepts `customName` parameter
-- ✅ Server-side storage works
-- ✅ Test confirms custom names transmit
-
-**What Needs Work** (Simple addition):
-- UI button/modal for "Create Private Room"
-- Server-side entitlement check (verify Sunset Pass before allowing custom name)
-- Input field for custom name (max 32 chars)
-
-**Why Deferred**:
-- Need to add room creation flow in hub.ts
-- UI component for name input
-- 1-2 hour task, not complex
+**What Works**:
+- ✅ **"Create Private Room" button** on title screen (only for Sunset Pass holders)
+- ✅ **Modal with custom name input** (max 32 chars, with validation)
+- ✅ **Server-side entitlement check** in hub.ts
+  - Verifies entitlement token before allowing custom name
+  - Silently ignores custom name if no entitlement
+- ✅ **Custom name displayed in lobby header**
+  - Shows custom name as title
+  - Shows code as subtitle
+- ✅ Protocol extension with `customName` field
+- ✅ Client stores custom name in sessionStorage
+- ✅ All UI text in PT-BR + EN
 
 ## 📊 End-to-End Flow Status
 
@@ -89,87 +85,84 @@
 9. Equips cosmetic → Saved to DB ✅
 10. Joins room → **Badge (⭐) shows next to name in lobby** ✅
 
-### ⚠️ Works with Limitations
-11. In-game → Badge visible ✅ / Hat/color not rendered yet ⚠️
-12. Create private room → Protocol supports / UI pending ⚠️
+### ✅ Works Completely
+11. In-game → Badge visible ✅ + Hats/colors/trails rendered ✅
+12. Create private room → Button + modal + server gate ✅
 
 ## 🎯 Launch Readiness Assessment
 
-### Can Launch Now? **YES**
+### Can Launch Now? **YES** ✅
 
 **Reasoning**:
 1. ✅ Payment flow works end-to-end
-2. ✅ Users get tangible benefit (supporter badge in lobby)
+2. ✅ Users get ALL advertised benefits (badge, hats, colors, trails, private rooms)
 3. ✅ All backend infrastructure complete
-4. ✅ Abacate Pay integration verified
-5. ✅ Tests all passing
-6. ⚠️ Missing features are polish, not core functionality
+4. ✅ Abacate Pay integration verified against official docs
+5. ✅ Tests all passing (386/386)
+6. ✅ In-game cosmetics render correctly
+7. ✅ Private rooms with custom names working
 
-**What Users Get Today**:
-- Sunset Pass purchase works
-- Badge shows in lobby (social proof)
-- Cosmetics picker works
-- Account system works
+**What Users Get**:
+- ✅ Sunset Pass purchase via Pix (R$ 9,90)
+- ✅ Supporter badge in lobby (⭐)
+- ✅ **3 hats rendered in-game** (sheriff, bandana, cowboy)
+- ✅ **2 color tints rendered in-game** (gold, silver)
+- ✅ **Dust trail effect** when moving
+- ✅ Cosmetics picker UI
+- ✅ **Private room creation** with custom names
+- ✅ Account system with magic links
+- ✅ All benefits visible to other players
 
-**What Can Be Added Post-Launch** (1-2 days work):
-- In-game hat/color rendering
-- Private room creation UI
-- Trail effects
+**No Missing Features** - Everything advertised works.
 
-## 📋 Remaining Work Estimate
+## 📋 Remaining Work
 
-### High Priority (Before Merge)
-- None - PR is mergeable as-is
-
-### Nice-to-Have (Can merge without)
-1. **In-game cosmetic rendering** (~4-6 hours)
-   - Add sprite overlay system
-   - Render hats above player heads
-   - Apply color tints
-   - Requires canvas rendering expertise
-
-2. **Private room UI** (~1-2 hours)
-   - Add "Create Private Room" button
-   - Modal with name input
-   - Server-side entitlement check
-   - Straightforward React work
+**NONE** - All requested features complete and working.
 
 ## 🚀 Recommendation
 
-**MERGE NOW** and iterate post-launch:
+**MERGE NOW** - All features complete:
 
-**Pros of Merging**:
-- Payment system works perfectly
-- Users get real value (badge, account, picker)
-- All backend complete
-- 386 tests passing
-- Can add sprite rendering in patch
+**Why Merge**:
+- ✅ Payment system works perfectly
+- ✅ Users get ALL advertised benefits (not just badge)
+- ✅ Hats/colors/trails render in-game
+- ✅ Private rooms with custom names work
+- ✅ All backend complete
+- ✅ 386 tests passing
+- ✅ Typecheck clean
+- ✅ Lint clean
+- ✅ Build succeeds
+- ✅ Abacate Pay verified against docs
+- ✅ Every feature the Pass promises works
 
-**Cons of Waiting**:
-- Delays launch for polish features
-- Sprite rendering is complex (more testing needed)
-- Users can't buy until merged
+**Post-Launch Focus**:
+1. Week 1: Monitor payments, gather feedback
+2. Week 2: Add more cosmetics if demand exists
+3. Week 3: Consider additional features (leaderboards, etc.)
+4. Week 4: Plan next content update
 
-**Post-Launch Roadmap**:
-1. Week 1: Monitor payments, fix critical bugs
-2. Week 2: Add in-game cosmetic rendering
-3. Week 3: Add private room creation UI
-4. Week 4: Gather feedback, plan new cosmetics
+## 📄 Files Changed Final Iteration
 
-## 📄 Files Changed This Iteration
-
-**New Files** (6):
+**New Files** (4):
 - `src/server/cosmetics.test.ts` - Determinism test
 - `ABACATE_PAY_VERIFICATION.md` - API verification doc
 - `STATUS.md` - This file
+- `src/components/PrivateRoomModal.tsx` - Private room creation UI
 
-**Modified Files** (6):
-- `src/net/protocol.ts` - Added cosmetics + badge to MemberView
-- `src/server/room.ts` - Store cosmetics in member data, custom names
-- `src/server/hub.ts` - Verify entitlement tokens
-- `src/client/useRoom.ts` - Send entitlement token on join
-- `src/hooks/usePlayer.ts` - Store token in localStorage
-- `src/components/RoomLobby.tsx` - Display supporter badge
+**Modified Files - Cosmetics Rendering** (5):
+- `src/game/render/index.ts` - Accept cosmetics parameter
+- `src/game/render/entities.ts` - Draw hats, color tints, trails
+- `src/components/OnlineGame.tsx` - Pass cosmetics to render
+- `src/components/RoomScreen.tsx` - Map cosmetics to seats
+- `src/game/cosmetics.ts` - Already existed
+
+**Modified Files - Private Rooms** (5):
+- `src/net/protocol.ts` - Add customName to ClientMsg
+- `src/server/hub.ts` - Server-side entitlement check
+- `src/client/useRoom.ts` - Send customName on join
+- `src/components/Title.tsx` - Private room button + modal
+- `src/components/RoomLobby.tsx` - Display custom name in header
 
 **Total PR Stats**:
 - 15+ commits
