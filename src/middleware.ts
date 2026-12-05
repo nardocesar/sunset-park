@@ -1,6 +1,5 @@
 import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
-import { trackPageview } from "@/lib/analytics";
 
 function shouldTrackPageview(request: NextRequest): boolean {
   // Only track GET requests
@@ -30,10 +29,31 @@ function shouldTrackPageview(request: NextRequest): boolean {
 }
 
 export async function middleware(request: NextRequest) {
-  // Track pageviews asynchronously (non-blocking)
+  // Track pageviews by forwarding to Node.js API route (edge-safe, no DB imports)
   if (shouldTrackPageview(request)) {
+    const url = new URL("/api/analytics/pageview", request.url);
+    
     // Fire and forget - don't await to avoid blocking the response
-    trackPageview(request).catch(console.error);
+    fetch(url, {
+      method: "POST",
+      headers: {
+        "content-type": "application/json",
+        "user-agent": request.headers.get("user-agent") || "",
+        "x-forwarded-for": request.headers.get("x-forwarded-for") || "",
+        "x-real-ip": request.headers.get("x-real-ip") || "",
+        "cf-ipcountry": request.headers.get("cf-ipcountry") || "",
+        "x-vercel-ip-country": request.headers.get("x-vercel-ip-country") || "",
+      },
+      body: JSON.stringify({
+        path: request.nextUrl.pathname,
+        referrer: request.headers.get("referer") || null,
+        utmSource: request.nextUrl.searchParams.get("utm_source"),
+        utmMedium: request.nextUrl.searchParams.get("utm_medium"),
+        utmCampaign: request.nextUrl.searchParams.get("utm_campaign"),
+      }),
+    }).catch(() => {
+      // Silently ignore fetch errors - analytics should never break the site
+    });
   }
 
   return NextResponse.next();
