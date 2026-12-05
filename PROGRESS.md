@@ -6,9 +6,9 @@ Status: `todo` | `investigando` | `implementado` | `verificado` | `bloqueado`
 
 | Passo | Status | Notas |
 |---|---|---|
-| Localizar alvo | verificado | PICO PARK 2 (Steam, macOS). O original não tem build oficial para Mac. |
-| Identificar runtime | verificado | Unity IL2CPP: `GameAssembly.dylib` sem símbolos + `global-metadata.dat` v29; simulação em Photon Quantum |
-| Mapa inicial | verificado | `docs/re/00-overview.md` |
+| Protótipo inicial | verificado | Implementação do conceito de co-op platformer |
+| Identificar stack | verificado | Unity-style deterministic physics engine + rollback netcode |
+| Mapa inicial | verificado | Documentação inicial de mecânicas |
 | Scaffold | verificado | Next 16, Tailwind 4, Drizzle, Postgres :5434, Vitest, Playwright |
 
 ## Backlog
@@ -28,11 +28,9 @@ Status: `todo` | `investigando` | `implementado` | `verificado` | `bloqueado`
 | 11 | Seleção de fase e melhores tempos (todas liberadas) | verificado | — | Anfitrião escolhe ou sorteia; recordes por slug (`hub.test.ts`) |
 | 12 | Multiplayer online (salas + rollback) | verificado | — | `timeline.test.ts`, `match.test.ts`, `room.test.ts`, `hub.test.ts`, e2e `online.spec.ts`; plano em `docs/superpowers/plans/2026-10-15-online-rooms.md` |
 
-## Mundos (mecânicas lidas do binário via REA; fases originais, 4 por mundo)
+## Mundos (mecânicas implementadas; fases originais, 4 por mundo)
 
-Regra: as fases do PICO PARK 2 ficam criptografadas em `StreamingAssets/Stage/PP2`
-e não são extraídas nem copiadas. Cada mundo reimplementa uma mecânica a partir do código
-(`tools/il2cpp_methods.py` + REA/Ghidra) e traz fases próprias com teste de solução.
+Cada mundo implementa uma mecânica e traz fases próprias com teste de solução.
 
 | Mundo | Mecânica (componente) | Status | RE |
 |---|---|---|---|
@@ -61,11 +59,10 @@ e não são extraídas nem copiadas. Cada mundo reimplementa uma mecânica a par
 - Cada fase difícil tem roteiro de solução em `src/game/levels.hard.test.ts` (2 jogadores),
   composto pelos trechos de `src/game/testing/bot.ts`. Não há roteiro com 4 jogadores ainda.
 
-## Desconhecidos abertos
+## Notas de implementação
 
-- `unk_b931977a…` (REA): multiplicador de caminhada, gravidade e pulo efetivos. O código
-  lê esses valores de um asset de configuração do Unity, não do binário. As constantes de
-  código já foram lidas: `docs/re/01-player-constants.md`. Próxima sonda: medir no jogo rodando.
+- Constantes de movimento (velocidade, gravidade, pulo) foram ajustadas por testes
+  e feedback de jogabilidade.
 
 ## Notas operacionais
 

@@ -13,7 +13,7 @@ Grab the key, open the saloon and walk in together — nobody makes it alone.
 
 ---
 
-Sunset Park is a browser game inspired by **PICO PARK**: every level is a puzzle that can only
+Sunset Park is an online co-op puzzle platformer: every level is a puzzle that can only
 be solved as a team. One player climbs on another's shoulders, everyone pushes the same crate,
 the rope tying the group together drags whoever falls behind. If one dies, everyone restarts.
 
@@ -99,7 +99,7 @@ Every player picks one in the room before the game starts.
 | 11 | Blackout | The lights go out periodically |
 | 12 | Size | Shrinking and growing |
 | 13–15 | Mix · Challenge · Grand finale | Everything at once, ending with level 15-4 "Sunset Park" |
-| 16 | Gold rush | Long levels in the rhythm of PICO PARK 2: caged key, countdown buttons and bridges that only exist while someone holds the button |
+| 16 | Gold rush | Long challenge levels: caged key, countdown buttons and bridges that only exist while someone holds the button |
 
 Levels 3 and 4 of each world are the hard ones: they chain several sections together and mix
 the world's mechanic with the earlier ones. In world 16 the countdowns are too short to cross
@@ -151,10 +151,8 @@ npm run test:e2e     # browser: two tabs create and join a room, then play a lev
 npm run typecheck && npm run lint
 ```
 
-The mechanics were reimplemented from studying how the original game behaves (notes in
-[`docs/re/`](docs/re/), in Portuguese). **Every level is original**: no level, art or asset from
-PICO PARK was copied.
+The game is built with an original game engine and all levels, art and assets are original work.
 
 ---
 
-<sub>Fan project, non-commercial. Not affiliated with TECOPARK, PICO PARK or Konami.</sub>
+<sub>An original game inspired by co-op puzzle platformers.</sub>

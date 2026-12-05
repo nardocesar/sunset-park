@@ -1504,7 +1504,7 @@ const WORLD_15: LevelDef[] = [
 /** Ponte invertida (só sólida com o botão ligado) sobre um vão aberto no chão, de `c0` a `c1`. */
 const bridgeGap = (g: Grid, c0: number, c1: number, row = FLOOR + 1) => g.fill(c0, c1, row, ROWS - 1, ".");
 
-// Mundo 16 — Corrida do ouro: fases longas no ritmo do PICO PARK 2, com chave enjaulada,
+// Mundo 16 — Corrida do ouro: fases longas de desafio, com chave enjaulada,
 // botões com contagem e pontes que só existem enquanto alguém segura o botão.
 const WORLD_16: LevelDef[] = [
   // 16-1: morro com o botão que solta a chave; chave flutuando no vale (torre); escadaria e

@@ -119,7 +119,7 @@ function western() {
   return westernFont ?? "serif";
 }
 
-/** Número grande da contagem (como no PICO PARK 2), com contorno escuro. */
+/** Número grande da contagem de timer, com contorno escuro. */
 function drawCountdown(ctx: CanvasRenderingContext2D, seconds: number, cx: number, bottom: number, color: string) {
   ctx.font = `16px ${western()}`;
   ctx.textAlign = "center";

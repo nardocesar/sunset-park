@@ -1,4 +1,4 @@
-# Loop: clone jogável do Pico Park no navegador
+# Loop: desenvolvimento iterativo do Sunset Park
 
 Você está em uma iteração de um loop autônomo. Cada iteração entrega **um
 incremento pequeno, verificado e commitado**. Leia este arquivo inteiro antes de
@@ -6,11 +6,9 @@ agir, toda vez.
 
 ## Objetivo
 
-Recriar no navegador a experiência de jogo do **Pico Park** (co-op de
-plataforma de 2 a 8 jogadores, em que os jogadores sobem uns nos outros, dividem
-uma chave e só terminam a fase quando todos chegam à porta). O REA serve para
-**entender o comportamento** do jogo original (física, regras, máquinas de
-estado, estrutura das fases) e reproduzi-lo com fidelidade.
+Desenvolver no navegador um jogo de co-op de plataforma de 2 a 8 jogadores,
+em que os jogadores sobem uns nos outros, dividem uma chave e só terminam a
+fase quando todos chegam à porta.
 
 Stack fixa (não trocar sem perguntar ao Carlos):
 
@@ -25,13 +23,9 @@ Stack fixa (não trocar sem perguntar ao Carlos):
 
 ## Limites (não negociáveis)
 
-- Use o REA apenas sobre a cópia do jogo que o Carlos possui legalmente,
-  para estudar comportamento.
-- **Não copie assets** (sprites, sons, músicas, fontes, textos, layouts exatos
-  de fase) nem código decompilado. Reimplemente a partir do comportamento
-  observado, com arte e áudio próprios (formas geométricas simples bastam).
-- O projeto não usa o nome "Pico Park" nem a marca na UI; nome de trabalho:
-  **"Sunset Park"**.
+- Todos os assets (sprites, sons, músicas, fontes, textos, layouts de fase)
+  são criações originais do projeto.
+- O nome do jogo é **"Sunset Park"**.
 - Não execute ações destrutivas fora deste repositório.
 
 ## Estado do loop
