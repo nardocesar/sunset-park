@@ -10,7 +10,13 @@ export { drawBackground } from "./background";
 export { spriteImage } from "./pixel";
 export type { Looks } from "./entities";
 
-export function render(ctx: CanvasRenderingContext2D, world: World, looks: e.Looks = []) {
+export type PlayerCosmetics = {
+  hat?: string;
+  color?: string;
+  trail?: boolean;
+};
+
+export function render(ctx: CanvasRenderingContext2D, world: World, looks: e.Looks = [], cosmetics: PlayerCosmetics[] = []) {
   const { level } = world;
   const cam = Math.round(world.cameraX);
   ctx.save();
@@ -36,7 +42,7 @@ export function render(ctx: CanvasRenderingContext2D, world: World, looks: e.Loo
   const active = world.players.filter((p) => !p.cleared);
   // marcadores antes dos jogadores: numa torre, quem está em cima cobre o marcador de baixo
   for (const p of active) e.drawMarker(ctx, p, looks);
-  for (const p of active) e.drawPlayer(ctx, p, world.frame, looks);
+  for (const p of active) e.drawPlayer(ctx, p, world.frame, looks, cosmetics[p.index]);
   if (!world.key.used) {
     e.drawKey(ctx, world.key.x, world.key.y, world.frame);
     if (world.key.locked) e.drawCage(ctx, world.key.x, world.key.y);
