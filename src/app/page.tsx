@@ -1,4 +1,3 @@
-import { Suspense } from "react";
 import Title from "@/components/Title";
 import Footer from "@/components/Footer";
 import StructuredData from "@/components/StructuredData";
@@ -107,9 +106,7 @@ export default function Home() {
         </section>
       </div>
 
-      <Suspense fallback={<div className="bg-dusk text-sand py-8 px-4">Loading...</div>}>
-        <Footer />
-      </Suspense>
+      <Footer />
     </>
   );
 }

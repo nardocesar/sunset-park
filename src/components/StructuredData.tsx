@@ -8,7 +8,7 @@ export default function StructuredData() {
     description:
       "Online co-op puzzle platformer for 2 to 8 players. Work together to solve puzzles in the Wild West.",
     url: siteUrl,
-    image: `${siteUrl}/og-image.png`,
+    image: `${siteUrl}/opengraph-image`,
     genre: ["Puzzle", "Platform", "Cooperative"],
     playMode: ["CoOp", "MultiPlayer"],
     numberOfPlayers: {
@@ -34,13 +34,6 @@ export default function StructuredData() {
         priceCurrency: "BRL",
       },
     ],
-    aggregateRating: {
-      "@type": "AggregateRating",
-      ratingValue: "4.8",
-      ratingCount: "50",
-      bestRating: "5",
-      worstRating: "1",
-    },
     author: {
       "@type": "Organization",
       name: "CODEVERSE SERVICOS DE TECNOLOGIA ME LTDA",

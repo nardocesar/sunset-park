@@ -3,6 +3,7 @@ import { createHmac } from "crypto";
 import { db } from "@/db";
 import { purchases, playerCosmetics, playerEquipped } from "@/db/schema";
 import { eq, and } from "drizzle-orm";
+import { trackEvent } from "@/lib/analytics";
 
 // Verify Abacate Pay webhook signature
 function verifyWebhookSignature(payload: string, signature: string, secret: string): boolean {
@@ -116,6 +117,12 @@ export async function POST(req: NextRequest) {
     if (purchase.product === "sunset_pass") {
       await grantSunsetPass(purchase.playerId);
       console.log(`Granted Sunset Pass to player ${purchase.playerId}`);
+      
+      // Track pass_paid event (server-side, no request context)
+      await trackEvent("pass_paid", undefined, { 
+        product: purchase.product, 
+        amountCents: purchase.amountCents 
+      });
     }
 
     return NextResponse.json({ status: "ok" }, { status: 200 });

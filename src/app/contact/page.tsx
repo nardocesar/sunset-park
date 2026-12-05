@@ -8,7 +8,7 @@ export const metadata: Metadata = {
 
 export default function ContactPage() {
   const supportEmail = process.env.NEXT_PUBLIC_SUPPORT_EMAIL || "contato@playsunsetpark.com";
-  const whatsappNumber = process.env.WHATSAPP_NUMBER || "5511999999999"; // Update with real number
+  const whatsappNumber = process.env.NEXT_PUBLIC_WHATSAPP_NUMBER;
 
   return (
     <div className="min-h-screen bg-gradient-to-b from-orange-100 to-orange-50 py-12 px-4">
@@ -33,18 +33,20 @@ export default function ContactPage() {
                 <p className="text-sm text-gray-600 mt-1">Respondemos em até 48 horas úteis</p>
               </div>
 
-              <div>
-                <h3 className="text-lg font-semibold text-orange-700 mb-2">WhatsApp</h3>
-                <a
-                  href={`https://wa.me/${whatsappNumber}`}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="text-orange-600 hover:text-orange-700 underline"
-                >
-                  Enviar mensagem
-                </a>
-                <p className="text-sm text-gray-600 mt-1">Suporte em português</p>
-              </div>
+              {whatsappNumber && (
+                <div>
+                  <h3 className="text-lg font-semibold text-orange-700 mb-2">WhatsApp</h3>
+                  <a
+                    href={`https://wa.me/${whatsappNumber}`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="text-orange-600 hover:text-orange-700 underline"
+                  >
+                    Enviar mensagem
+                  </a>
+                  <p className="text-sm text-gray-600 mt-1">Suporte em português</p>
+                </div>
+              )}
 
               <div>
                 <h3 className="text-lg font-semibold text-orange-700 mb-2">Dados da Empresa</h3>
@@ -81,18 +83,20 @@ export default function ContactPage() {
                 <p className="text-sm text-gray-600 mt-1">We respond within 48 business hours</p>
               </div>
 
-              <div>
-                <h3 className="text-lg font-semibold text-orange-700 mb-2">WhatsApp</h3>
-                <a
-                  href={`https://wa.me/${whatsappNumber}`}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="text-orange-600 hover:text-orange-700 underline"
-                >
-                  Send message
-                </a>
-                <p className="text-sm text-gray-600 mt-1">Support in Portuguese and English</p>
-              </div>
+              {whatsappNumber && (
+                <div>
+                  <h3 className="text-lg font-semibold text-orange-700 mb-2">WhatsApp</h3>
+                  <a
+                    href={`https://wa.me/${whatsappNumber}`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="text-orange-600 hover:text-orange-700 underline"
+                  >
+                    Send message
+                  </a>
+                  <p className="text-sm text-gray-600 mt-1">Support in Portuguese and English</p>
+                </div>
+              )}
 
               <div>
                 <h3 className="text-lg font-semibold text-orange-700 mb-2">Company Information</h3>

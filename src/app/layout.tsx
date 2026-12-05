@@ -44,10 +44,6 @@ export const metadata: Metadata = {
   metadataBase: new URL(siteUrl),
   alternates: {
     canonical: "/",
-    languages: {
-      "pt-BR": "/",
-      en: "/",
-    },
   },
   openGraph: {
     type: "website",
@@ -60,7 +56,7 @@ export const metadata: Metadata = {
     siteName: "Sunset Park",
     images: [
       {
-        url: "/og-image.png",
+        url: "/opengraph-image",
         width: 1200,
         height: 630,
         alt: "Sunset Park - Online co-op puzzle platformer",
@@ -71,7 +67,7 @@ export const metadata: Metadata = {
     card: "summary_large_image",
     title: "Sunset Park - Jogo Cooperativo Online",
     description: "Jogo de plataforma cooperativo para 2 a 8 jogadores. Trabalhem juntos no Velho Oeste!",
-    images: ["/og-image.png"],
+    images: ["/opengraph-image"],
   },
   robots: {
     index: true,
@@ -86,8 +82,9 @@ export const metadata: Metadata = {
   },
   icons: {
     icon: "/favicon.ico",
-    apple: "/apple-touch-icon.png",
+    apple: "/apple-icon",
   },
+  manifest: "/manifest.json",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
@@ -95,7 +92,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
     // suppressHydrationWarning: extensões do navegador (modo leitura, temas) alteram <html>/<body>
     // antes da hidratação; só vale para atributos destes dois elementos, não para os filhos.
     <html
-      lang="en"
+      lang="pt-BR"
       className={`${geistSans.variable} ${geistMono.variable} ${rye.variable} h-full antialiased`}
       suppressHydrationWarning
     >

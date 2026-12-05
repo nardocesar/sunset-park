@@ -22,7 +22,7 @@ DATABASE_URL=postgres://...
 # Site configuration
 SITE_URL=https://playsunsetpark.com
 NEXT_PUBLIC_SUPPORT_EMAIL=contato@playsunsetpark.com
-WHATSAPP_NUMBER=5511999999999  # Your support WhatsApp
+NEXT_PUBLIC_WHATSAPP_NUMBER=5511999999999  # Your support WhatsApp (optional, leave empty to hide)
 
 # JWT secret (generate with: openssl rand -base64 32)
 JWT_SECRET=<long-random-string>
@@ -35,10 +35,9 @@ ABACATEPAY_WEBHOOK_SECRET=<your-webhook-secret>
 RESEND_API_KEY=<your-resend-key>
 FROM_EMAIL=noreply@playsunsetpark.com
 
-# Optional: Analytics
-PLAUSIBLE_DOMAIN=playsunsetpark.com
-# or
-UMAMI_WEBSITE_ID=<your-umami-id>
+# Analytics (first-party, stored in Postgres)
+ANALYTICS_SALT=<random-string>  # generate with: openssl rand -base64 32
+ADMIN_STATS_TOKEN=<secure-token>  # generate with: openssl rand -base64 32
 ```
 
 ## Railway Deployment
@@ -140,6 +139,45 @@ ABACATEPAY_API_KEY=sandbox_test_...
 - [ ] `sitemap.xml` and `robots.txt` accessible
 - [ ] Analytics configured (if using)
 
+## Analytics
+
+The game includes first-party, cookie-less analytics stored in Postgres. No third-party tracking or cookies.
+
+### Tracked Data
+
+**Pageviews**: path, referrer host, UTM params, country (from headers), device type, daily-rotating visitor hash (no raw IPs stored)
+
+**Events**: 
+- `room_created` - User creates a game room
+- `room_joined` - User joins an existing room
+- `level_started` - Level begins
+- `level_cleared` - Level completed
+- `pass_clicked` - User clicks Sunset Pass purchase button
+- `checkout_started` - Payment checkout initiated
+- `pass_paid` - Payment confirmed (server-side on webhook)
+
+### Viewing Stats
+
+Access the stats endpoint (requires `ADMIN_STATS_TOKEN`):
+
+```bash
+# Via query param
+curl "https://your-domain.com/api/admin/stats?token=YOUR_TOKEN"
+
+# Via header
+curl -H "Authorization: Bearer YOUR_TOKEN" "https://your-domain.com/api/admin/stats"
+```
+
+Returns:
+- Daily/7-day/30-day unique visitors and pageviews
+- Top referrers and UTM sources
+- Event counts
+- Funnel conversion rates
+
+### Bot Filtering
+
+The system automatically filters common crawlers and bots (Googlebot, Lighthouse, curl, etc.) to keep stats accurate.
+
 ## Monitoring
 
 Check Railway logs for:
@@ -147,6 +185,7 @@ Check Railway logs for:
 - Email sending (check for errors)
 - WebSocket connections
 - Database query performance
+- Analytics events (non-blocking, logged on error)
 
 ## Scaling Considerations
 
