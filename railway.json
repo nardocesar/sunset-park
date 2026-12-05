@@ -8,5 +8,8 @@
   "build": {
     "builder": "NIXPACKS",
     "buildCommand": "npm install && npm run build"
+  },
+  "environment": {
+    "NIXPACKS_NODE_VERSION": "22"
   }
 }

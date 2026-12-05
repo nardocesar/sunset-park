@@ -2,6 +2,9 @@
   "name": "sunset-park",
   "version": "0.1.0",
   "private": true,
+  "engines": {
+    "node": ">=22.12 <23"
+  },
   "scripts": {
     "dev": "tsx --env-file-if-exists=.env server.ts",
     "build": "next build",
