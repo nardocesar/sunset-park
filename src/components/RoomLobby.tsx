@@ -35,7 +35,12 @@ export default function RoomLobby({ room, you, send }: Props) {
   return (
     <main className="flex min-h-screen flex-col items-center gap-6 bg-dusk bg-[linear-gradient(to_bottom,#2b1846,#1d1118_420px)] p-6 text-sand">
       <header className="flex w-full max-w-4xl flex-wrap items-end justify-between gap-3">
-        <h1 className="font-western text-4xl text-gold">Room {room.code}</h1>
+        <div>
+          <h1 className="font-western text-4xl text-gold">
+            {room.customName ? room.customName : `Room ${room.code}`}
+          </h1>
+          {room.customName && <p className="text-sm text-dust">Code: {room.code}</p>}
+        </div>
         <button type="button" onClick={copy} className="rounded border-2 border-gold px-3 py-1 text-sm text-gold">
           {copied ? "Link copied!" : "Copy invite link"}
         </button>

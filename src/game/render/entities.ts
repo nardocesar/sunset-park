@@ -441,12 +441,24 @@ export function drawMarker(ctx: CanvasRenderingContext2D, p: Player, looks: Look
   ctx.restore();
 }
 
-export function drawPlayer(ctx: CanvasRenderingContext2D, p: Player, frame: number, looks: Looks) {
+export type PlayerCosmetics = {
+  hat?: string;
+  color?: string;
+  trail?: boolean;
+};
+
+export function drawPlayer(ctx: CanvasRenderingContext2D, p: Player, frame: number, looks: Looks, cosmetics?: PlayerCosmetics) {
   const walking = p.onGround && Math.abs(p.vx) > 0.2 && Math.floor(frame / 6) % 2 === 1;
   const img = spriteImage((walking ? COWBOYS_WALK : COWBOYS)[lookOf(looks, p.index)]);
   const x = Math.round(p.x);
   const y = Math.round(p.y);
   const k = p.h / PLAYER_SIZE;
+  
+  // Draw trail behind player if moving
+  if (cosmetics?.trail && walking) {
+    drawTrail(ctx, p, frame);
+  }
+  
   ctx.save();
   // de ponta-cabeça: espelha em torno do centro; olhando para a esquerda: espelha na horizontal
   if (p.gravDir < 0) {
@@ -457,8 +469,73 @@ export function drawPlayer(ctx: CanvasRenderingContext2D, p: Player, frame: numb
     ctx.translate(2 * x + p.w, 0);
     ctx.scale(-1, 1);
   }
-  ctx.drawImage(img, x, y - 2 * k, p.w, p.h + 2 * k);
+  
+  // Apply color tint if equipped
+  if (cosmetics?.color) {
+    ctx.globalCompositeOperation = "source-over";
+    ctx.drawImage(img, x, y - 2 * k, p.w, p.h + 2 * k);
+    ctx.globalCompositeOperation = "multiply";
+    ctx.fillStyle = cosmetics.color;
+    ctx.fillRect(x, y - 2 * k, p.w, p.h + 2 * k);
+    ctx.globalCompositeOperation = "destination-in";
+    ctx.drawImage(img, x, y - 2 * k, p.w, p.h + 2 * k);
+    ctx.globalCompositeOperation = "source-over";
+  } else {
+    ctx.drawImage(img, x, y - 2 * k, p.w, p.h + 2 * k);
+  }
+  
+  // Draw hat above player head
+  if (cosmetics?.hat) {
+    drawHat(ctx, cosmetics.hat, x, y, p.w, k, p.gravDir < 0);
+  }
+  
   ctx.restore();
+}
+
+function drawHat(ctx: CanvasRenderingContext2D, hatId: string, x: number, y: number, w: number, k: number, flipped: boolean) {
+  const hatY = flipped ? y + 14 * k : y - 10 * k;
+  const cx = x + w / 2;
+  
+  ctx.save();
+  ctx.font = `${Math.round(8 * k)}px sans-serif`;
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  
+  // Simple pixel-art hats
+  if (hatId === "hat_sheriff") {
+    // Sheriff star badge
+    px(ctx, cx - 4, hatY - 2, 8, 6, "#FFD700");
+    px(ctx, cx - 2, hatY, 4, 2, "#FFA500");
+  } else if (hatId === "hat_bandana") {
+    // Red bandana
+    px(ctx, cx - 5, hatY, 10, 4, "#DC143C");
+    px(ctx, cx - 4, hatY + 1, 8, 2, "#FF6347");
+    px(ctx, cx - 3, hatY + 4, 6, 2, "#DC143C");
+  } else if (hatId === "hat_cowboy") {
+    // Brown cowboy hat
+    px(ctx, cx - 1, hatY - 3, 2, 3, "#8B4513");
+    px(ctx, cx - 6, hatY, 12, 3, "#A0522D");
+    px(ctx, cx - 7, hatY + 3, 14, 2, "#8B4513");
+  }
+  
+  ctx.restore();
+}
+
+function drawTrail(ctx: CanvasRenderingContext2D, p: Player, frame: number) {
+  const x = Math.round(p.x + p.w / 2);
+  const y = Math.round(p.y + p.h - 2);
+  
+  // Dust trail particles
+  for (let i = 0; i < 3; i++) {
+    const offset = i * 4 + (frame % 8);
+    const alpha = Math.max(0, 1 - offset / 16);
+    if (alpha > 0) {
+      const px_x = x - p.vx * offset + (Math.sin(frame / 10 + i) * 2);
+      const px_y = y + i;
+      ctx.fillStyle = `rgba(255, 225, 170, ${alpha * 0.6})`;
+      ctx.fillRect(Math.round(px_x), Math.round(px_y), 2, 2);
+    }
+  }
 }
 
 /** Jaula de ferro em volta da chave trancada. */

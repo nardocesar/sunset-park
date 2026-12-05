@@ -48,9 +48,11 @@ export function createHub(deps: Omit<RoomDeps, "newId">) {
         
         // Verify entitlement token if provided
         let entitlements: { badge: boolean; cosmetics: { hat?: string; color?: string; trail?: boolean } } | undefined;
+        let hasEntitlement = false;
         if (msg.entitlement) {
           const verified = verifyEntitlementToken(msg.entitlement);
           if (verified) {
+            hasEntitlement = true;
             entitlements = {
               badge: verified.badge,
               cosmetics: {
@@ -68,7 +70,9 @@ export function createHub(deps: Omit<RoomDeps, "newId">) {
           return ws.close(1000);
         }
         if (!room) {
-          room = createRoom(newCode(), { ...deps, newId: randomUUID }, now);
+          // Only pass customName if user has entitlement (silently ignore otherwise)
+          const customName = hasEntitlement && msg.customName ? msg.customName.trim().slice(0, 32) : undefined;
+          room = createRoom(newCode(), { ...deps, newId: randomUUID }, now, customName);
           rooms.set(room.code, room);
         }
         const res = room.join(msg.nick, msg.token, send, now, entitlements);

@@ -36,8 +36,25 @@ export function useRoom(code: string, nick: string) {
       }
     };
     
+    const getCustomName = () => {
+      try {
+        const name = sessionStorage.getItem("pendingCustomName");
+        if (name) sessionStorage.removeItem("pendingCustomName");
+        return name;
+      } catch {
+        return null;
+      }
+    };
+    
     const c = connect({
-      hello: () => ({ t: "join", code: current, nick, token: current ? loadToken(current) : null, entitlement: getEntitlementToken() || undefined }),
+      hello: () => ({ 
+        t: "join", 
+        code: current, 
+        nick, 
+        token: current ? loadToken(current) : null, 
+        entitlement: getEntitlementToken() || undefined,
+        customName: getCustomName() || undefined,
+      }),
       onOpenChange: setOnline,
       onMessage: (msg) => {
         switch (msg.t) {

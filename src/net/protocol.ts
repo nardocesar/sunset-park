@@ -21,7 +21,7 @@ export type RoomView = {
 };
 
 export type ClientMsg =
-  | { t: "join"; code: string | null; nick: string; token: string | null; entitlement?: string }
+  | { t: "join"; code: string | null; nick: string; token: string | null; entitlement?: string; customName?: string }
   | { t: "cowboy"; dir: 1 | -1 }
   | { t: "pick"; slug: string }
   | { t: "start" }

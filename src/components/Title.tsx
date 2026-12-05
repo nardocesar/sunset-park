@@ -11,6 +11,7 @@ import { detectLocale } from "@/lib/i18n";
 import AuthModal from "./AuthModal";
 import SunsetPassModal from "./SunsetPassModal";
 import CosmeticsPicker from "./CosmeticsPicker";
+import PrivateRoomModal from "./PrivateRoomModal";
 import type { CosmeticType } from "@/game/cosmetics";
 
 const BG_SCALE = 4;
@@ -29,6 +30,7 @@ export default function Title() {
   const [showAuthModal, setShowAuthModal] = useState(false);
   const [showPassModal, setShowPassModal] = useState(false);
   const [showCosmetics, setShowCosmetics] = useState(false);
+  const [showPrivateRoomModal, setShowPrivateRoomModal] = useState(false);
   const player = usePlayer();
 
   const handleEquipCosmetic = async (type: CosmeticType, cosmeticId: string | null) => {
@@ -63,9 +65,13 @@ export default function Title() {
   }, []);
 
   const valid = cleanNick(nick) !== null;
-  const go = (target: string) => {
+  const go = (target: string, customName?: string) => {
     saveNick(nick);
     markAutoJoin(target);
+    // Store custom name temporarily for the join message
+    if (customName) {
+      sessionStorage.setItem("pendingCustomName", customName);
+    }
     router.push(`/room/${target}`);
   };
 
@@ -106,6 +112,16 @@ export default function Title() {
           >
             Create room
           </button>
+          {player.hasSunsetPass && (
+            <button
+              type="button"
+              disabled={!valid}
+              onClick={() => setShowPrivateRoomModal(true)}
+              className="rounded border-2 border-gold px-4 py-2 font-western text-lg text-gold disabled:opacity-40 hover:bg-gold/10 transition-colors"
+            >
+              ⭐ {locale === "pt" ? "Criar Sala Privada" : "Create Private Room"}
+            </button>
+          )}
           <div className="flex items-end gap-2">
             <label className="grid flex-1 gap-1 text-sm">
               Room code
@@ -191,6 +207,16 @@ export default function Title() {
             />
           </div>
         </div>
+      )}
+
+      {showPrivateRoomModal && (
+        <PrivateRoomModal
+          onClose={() => setShowPrivateRoomModal(false)}
+          onCreate={(customName) => {
+            setShowPrivateRoomModal(false);
+            go("NEW", customName);
+          }}
+        />
       )}
     </>
   );
