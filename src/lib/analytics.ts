@@ -88,8 +88,12 @@ export async function trackPageview(request: Request) {
       visitorHash,
     });
   } catch (error) {
-    // Non-blocking: log but don't throw
-    console.error("Analytics error:", error);
+    // Non-blocking: log with full error details
+    console.error("Analytics pageview insert error:", error);
+    if (error instanceof Error) {
+      console.error("Error cause:", error.cause);
+      console.error("Error stack:", error.stack);
+    }
   }
 }
 
@@ -120,7 +124,11 @@ export async function trackEvent(
       metadata: metadata || null,
     });
   } catch (error) {
-    // Non-blocking: log but don't throw
-    console.error("Analytics error:", error);
+    // Non-blocking: log with full error details
+    console.error("Analytics event insert error:", error);
+    if (error instanceof Error) {
+      console.error("Error cause:", error.cause);
+      console.error("Error stack:", error.stack);
+    }
   }
 }
