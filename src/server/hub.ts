@@ -4,6 +4,7 @@ import type { Duplex } from "node:stream";
 import { WebSocketServer, type WebSocket } from "ws";
 import { MAX_MSG, parseClientMsg, type ServerMsg } from "@/net/protocol";
 import { createRoom, type Room, type RoomDeps } from "./room";
+import { verifyEntitlementToken } from "@/lib/auth";
 
 const CODE_LETTERS = "ABCDEFGHJKLMNPQRSTUVWXYZ";
 /** Intervalo do laço das salas: curto para os quadros de 16,7 ms saírem no tempo. */
@@ -44,6 +45,23 @@ export function createHub(deps: Omit<RoomDeps, "newId">) {
 
       if (!bound) {
         if (msg.t !== "join") return ws.close(1008, "invalid");
+        
+        // Verify entitlement token if provided
+        let entitlements: { badge: boolean; cosmetics: { hat?: string; color?: string; trail?: boolean } } | undefined;
+        if (msg.entitlement) {
+          const verified = verifyEntitlementToken(msg.entitlement);
+          if (verified) {
+            entitlements = {
+              badge: verified.badge,
+              cosmetics: {
+                hat: verified.cosmetics.find((c) => c.startsWith("hat_")),
+                color: verified.cosmetics.find((c) => c.startsWith("color_")),
+                trail: verified.cosmetics.includes("trail_dust"),
+              },
+            };
+          }
+        }
+        
         let room = msg.code ? rooms.get(msg.code) : undefined;
         if (msg.code && !room) {
           send({ t: "error", code: "not_found" });
@@ -53,7 +71,7 @@ export function createHub(deps: Omit<RoomDeps, "newId">) {
           room = createRoom(newCode(), { ...deps, newId: randomUUID }, now);
           rooms.set(room.code, room);
         }
-        const res = room.join(msg.nick, msg.token, send, now);
+        const res = room.join(msg.nick, msg.token, send, now, entitlements);
         if (!res.ok) {
           send({ t: "error", code: res.code });
           return ws.close(1000);

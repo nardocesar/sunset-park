@@ -77,6 +77,14 @@ export function usePlayer() {
             equipped: data.equipped || { hat: null, trail: null, badge: false },
             entitlementToken: data.entitlementToken,
           });
+          // Store entitlement token in localStorage for WebSocket
+          if (data.entitlementToken) {
+            try {
+              localStorage.setItem("entitlement_token", data.entitlementToken);
+            } catch (e) {
+              console.error("Failed to store entitlement token:", e);
+            }
+          }
         } else {
           setPlayer({
             authenticated: false,

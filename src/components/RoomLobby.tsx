@@ -117,7 +117,7 @@ export default function RoomLobby({ room, you, send }: Props) {
 function MemberCard({ index, member, mine, send }: { index: number; member?: MemberView; mine: boolean; send: Props["send"] }) {
   if (!member)
     return (
-      <li className="flex h-48 flex-col items-center justify-center rounded-lg border-2 border-dashed border-plank-edge bg-dusk/70 text-dust">
+      <li className="flex h-48 flex-col items-center justify-center rounded-lg border-2 border-dashed border-plank-edge bg-dusk/70 text-dust" aria-label={`Player ${index + 1} slot empty`}>
         <span className="font-western text-lg">P{index + 1}</span>
         <span className="text-xs">waiting</span>
       </li>
@@ -129,9 +129,10 @@ function MemberCard({ index, member, mine, send }: { index: number; member?: Mem
       className={`flex h-48 flex-col items-center justify-between rounded-lg border-4 bg-plank p-2 shadow-lg ${member.online ? "" : "opacity-50"}`}
       style={{ borderColor: color }}
     >
-      <span className="w-full truncate text-center font-semibold" style={{ color }}>
-        {member.nick}
-        {member.host && " ★"}
+      <span className="w-full truncate text-center font-semibold flex items-center justify-center gap-1" style={{ color }}>
+        <span>{member.nick}</span>
+        {member.host && <span>★</span>}
+        {member.badge && <span className="text-gold" title="Sunset Pass Supporter">⭐</span>}
       </span>
       <Portrait cowboy={member.cowboy} />
       <span className="flex w-full items-center justify-between font-western text-base">

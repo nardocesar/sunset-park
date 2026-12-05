@@ -26,8 +26,18 @@ export function useRoom(code: string, nick: string) {
   useEffect(() => {
     let current = code === "NEW" ? null : code;
     let token: string | null = null;
+    
+    // Get entitlement token from localStorage (set by usePlayer after login)
+    const getEntitlementToken = () => {
+      try {
+        return localStorage.getItem("entitlement_token");
+      } catch {
+        return null;
+      }
+    };
+    
     const c = connect({
-      hello: () => ({ t: "join", code: current, nick, token: current ? loadToken(current) : null }),
+      hello: () => ({ t: "join", code: current, nick, token: current ? loadToken(current) : null, entitlement: getEntitlementToken() || undefined }),
       onOpenChange: setOnline,
       onMessage: (msg) => {
         switch (msg.t) {

@@ -23,10 +23,19 @@ export type RoomDeps = {
 export type JoinResult = { ok: true; id: string } | { ok: false; code: ErrorCode };
 export type Room = ReturnType<typeof createRoom>;
 
-type Member = { id: string; token: string; nick: string; cowboy: number; send: Send | null; offSince: number };
+type Member = { 
+  id: string; 
+  token: string; 
+  nick: string; 
+  cowboy: number; 
+  send: Send | null; 
+  offSince: number;
+  badge?: boolean;
+  cosmetics?: { hat?: string; color?: string; trail?: boolean };
+};
 
 /** Regras de uma sala. Sem sockets nem relógio: quem chama passa `send` e `now`. */
-export function createRoom(code: string, deps: RoomDeps, now: number) {
+export function createRoom(code: string, deps: RoomDeps, now: number, customName?: string) {
   let members: Member[] = [];
   let state: RoomView["state"] = "lobby";
   let slug: string | null = null;
@@ -35,12 +44,14 @@ export function createRoom(code: string, deps: RoomDeps, now: number) {
   /** Ids na ordem dos jogadores da partida (assento = índice). */
   let seats: string[] = [];
   let clearedAt: number | null = null;
+  let roomCustomName: string | undefined = customName;
 
   const find = (id: string) => members.find((m) => m.id === id);
   const view = (): RoomView => ({
     code,
     state,
     slug,
+    customName: roomCustomName,
     members: members.map((m, i) => ({
       id: m.id,
       nick: m.nick,
@@ -48,6 +59,8 @@ export function createRoom(code: string, deps: RoomDeps, now: number) {
       host: i === 0,
       online: m.send !== null,
       playing: seats.includes(m.id),
+      badge: m.badge,
+      cosmetics: m.cosmetics,
     })),
   });
   const broadcast = (msg: ServerMsg) => {
@@ -71,15 +84,29 @@ export function createRoom(code: string, deps: RoomDeps, now: number) {
     clearedAt = null;
   };
 
-  function join(nick: string, token: string | null, send: Send, now: number): JoinResult {
+  function join(nick: string, token: string | null, send: Send, now: number, entitlements?: { badge: boolean; cosmetics: { hat?: string; color?: string; trail?: boolean } }): JoinResult {
     let m = token ? members.find((x) => x.token === token) : undefined;
     if (m) {
       m.send = send;
       m.offSince = 0;
+      // Update entitlements on rejoin
+      if (entitlements) {
+        m.badge = entitlements.badge;
+        m.cosmetics = entitlements.cosmetics;
+      }
     } else {
       if (members.length >= MAX_PLAYERS) return { ok: false, code: "full" };
       const cowboy = nextFreeCowboy(members.map((x) => x.cowboy), -1, 1)!;
-      m = { id: deps.newId(), token: deps.newId(), nick, cowboy, send, offSince: 0 };
+      m = { 
+        id: deps.newId(), 
+        token: deps.newId(), 
+        nick, 
+        cowboy, 
+        send, 
+        offSince: 0,
+        badge: entitlements?.badge,
+        cosmetics: entitlements?.cosmetics,
+      };
       members.push(m);
     }
     emptySince = null;
