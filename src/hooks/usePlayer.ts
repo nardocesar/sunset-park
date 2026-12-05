@@ -59,15 +59,61 @@ export function usePlayer() {
   };
 
   useEffect(() => {
-    fetchPlayer();
+    let mounted = true;
 
-    // Check for sign-in success
+    const loadPlayer = async () => {
+      try {
+        const response = await fetch("/api/player/me");
+        const data = await response.json();
+
+        if (!mounted) return;
+
+        if (data.authenticated) {
+          setPlayer({
+            authenticated: true,
+            player: data.player,
+            hasSunsetPass: data.hasSunsetPass,
+            cosmetics: data.cosmetics || [],
+            equipped: data.equipped || { hat: null, trail: null, badge: false },
+            entitlementToken: data.entitlementToken,
+          });
+        } else {
+          setPlayer({
+            authenticated: false,
+            hasSunsetPass: false,
+            cosmetics: [],
+            equipped: { hat: null, trail: null, badge: false },
+            entitlementToken: null,
+          });
+        }
+      } catch (error) {
+        console.error("Failed to fetch player:", error);
+      } finally {
+        if (mounted) {
+          setIsLoading(false);
+        }
+      }
+    };
+
+    // Initial load
+    void loadPlayer();
+
+    // Check for sign-in success and poll for updates
     const params = new URLSearchParams(window.location.search);
     if (params.get("signin") === "success" || params.get("checkout") === "success") {
-      // Poll for updated entitlements
-      const pollInterval = setInterval(fetchPlayer, 2000);
-      setTimeout(() => clearInterval(pollInterval), 10000); // Stop after 10s
+      const pollInterval = setInterval(() => {
+        void loadPlayer();
+      }, 2000);
+      setTimeout(() => clearInterval(pollInterval), 10000);
+      return () => {
+        mounted = false;
+        clearInterval(pollInterval);
+      };
     }
+
+    return () => {
+      mounted = false;
+    };
   }, []);
 
   const refresh = () => {

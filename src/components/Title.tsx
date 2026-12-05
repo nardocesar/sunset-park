@@ -10,6 +10,8 @@ import { usePlayer } from "@/hooks/usePlayer";
 import { detectLocale } from "@/lib/i18n";
 import AuthModal from "./AuthModal";
 import SunsetPassModal from "./SunsetPassModal";
+import CosmeticsPicker from "./CosmeticsPicker";
+import type { CosmeticType } from "@/game/cosmetics";
 
 const BG_SCALE = 4;
 /** Armazenamento do navegador não avisa mudanças nesta aba: só a leitura importa. */
@@ -26,7 +28,24 @@ export default function Title() {
   const [locale] = useState(detectLocale);
   const [showAuthModal, setShowAuthModal] = useState(false);
   const [showPassModal, setShowPassModal] = useState(false);
+  const [showCosmetics, setShowCosmetics] = useState(false);
   const player = usePlayer();
+
+  const handleEquipCosmetic = async (type: CosmeticType, cosmeticId: string | null) => {
+    const payload: Record<string, string | boolean | null> = { badge: player.equipped.badge };
+    if (type === "hat") payload.hat = cosmeticId;
+    if (type === "trail") payload.trail = cosmeticId;
+
+    const response = await fetch("/api/player/equip", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+    });
+
+    if (response.ok) {
+      player.refresh();
+    }
+  };
 
   useEffect(() => {
     const ctx = bgRef.current?.getContext("2d");
@@ -109,10 +128,21 @@ export default function Title() {
 
           <div className="border-t border-plank-edge pt-4 mt-2 space-y-2">
             {player.authenticated ? (
-              <div className="text-center text-sm text-sand/80">
-                <p>✓ {player.player?.email}</p>
-                {player.hasSunsetPass && <p className="text-gold">⭐ Sunset Pass</p>}
-              </div>
+              <>
+                <div className="text-center text-sm text-sand/80">
+                  <p>✓ {player.player?.email}</p>
+                  {player.hasSunsetPass && <p className="text-gold">⭐ Sunset Pass</p>}
+                </div>
+                {player.cosmetics.length > 0 && (
+                  <button
+                    type="button"
+                    onClick={() => setShowCosmetics(!showCosmetics)}
+                    className="w-full rounded border-2 border-gold px-4 py-2 text-gold hover:bg-gold/10 transition-colors"
+                  >
+                    {showCosmetics ? "✕" : "🎨"} {locale === "pt" ? "Cosméticos" : "Cosmetics"}
+                  </button>
+                )}
+              </>
             ) : (
               <button
                 type="button"
@@ -149,6 +179,19 @@ export default function Title() {
           setShowAuthModal(true);
         }}
       />
+
+      {showCosmetics && player.authenticated && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4" onClick={() => setShowCosmetics(false)}>
+          <div onClick={(e) => e.stopPropagation()} className="max-w-2xl w-full">
+            <CosmeticsPicker
+              ownedCosmetics={player.cosmetics}
+              equipped={{ hat: player.equipped.hat, trail: player.equipped.trail }}
+              locale={locale}
+              onEquip={handleEquipCosmetic}
+            />
+          </div>
+        </div>
+      )}
     </>
   );
 }
