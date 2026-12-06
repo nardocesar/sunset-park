@@ -3,6 +3,8 @@
 import { useState } from "react";
 import { t, type Locale } from "@/lib/i18n";
 
+type PaymentProvider = "abacatepay" | "stripe";
+
 interface SunsetPassModalProps {
   isOpen: boolean;
   onClose: () => void;
@@ -22,10 +24,11 @@ export default function SunsetPassModal({
 }: SunsetPassModalProps) {
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [provider, setProvider] = useState<PaymentProvider | null>(null);
 
   if (!isOpen) return null;
 
-  const handleBuy = async () => {
+  const handleBuy = async (selectedProvider?: PaymentProvider) => {
     if (!isAuthenticated) {
       onClose();
       onSignInClick();
@@ -38,6 +41,12 @@ export default function SunsetPassModal({
     try {
       const response = await fetch("/api/checkout", {
         method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          provider: selectedProvider || provider,
+        }),
       });
 
       const data = await response.json();
@@ -46,7 +55,7 @@ export default function SunsetPassModal({
         throw new Error(data.error || "Failed to create checkout");
       }
 
-      // Redirect to Abacate Pay checkout
+      // Redirect to checkout (AbacatePay or Stripe)
       window.location.href = data.checkoutUrl;
     } catch (err) {
       setError(err instanceof Error ? err.message : "Something went wrong");
@@ -70,7 +79,6 @@ export default function SunsetPassModal({
 
         <div className="text-center mb-6">
           <h2 className="font-western text-5xl text-gold mb-2">{t("pass.title", locale)}</h2>
-          <p className="text-3xl font-western text-yellow-300">{t("pass.price", locale)}</p>
         </div>
 
         <p className="text-center text-lg text-sand mb-8">{t("pass.description", locale)}</p>
@@ -123,12 +131,50 @@ export default function SunsetPassModal({
               </div>
             )}
 
+            {/* Payment method selection */}
+            <div className="mb-6">
+              <h3 className="text-gold font-semibold mb-3 text-center">{t("pass.paymentMethod", locale)}</h3>
+              <div className="grid md:grid-cols-2 gap-4">
+                <button
+                  onClick={() => setProvider("abacatepay")}
+                  className={`rounded-lg border-2 p-4 transition-all ${
+                    provider === "abacatepay"
+                      ? "border-gold bg-gold/10"
+                      : "border-plank-edge bg-plank hover:border-gold/50"
+                  }`}
+                >
+                  <div className="text-2xl mb-1">🇧🇷</div>
+                  <div className="font-semibold text-sand">{t("pass.paymentPix", locale)}</div>
+                </button>
+
+                <button
+                  onClick={() => setProvider("stripe")}
+                  className={`rounded-lg border-2 p-4 transition-all ${
+                    provider === "stripe"
+                      ? "border-gold bg-gold/10"
+                      : "border-plank-edge bg-plank hover:border-gold/50"
+                  }`}
+                >
+                  <div className="text-2xl mb-1">💳</div>
+                  <div className="font-semibold text-sand">{t("pass.paymentCard", locale)}</div>
+                </button>
+              </div>
+            </div>
+
             <button
-              onClick={handleBuy}
-              disabled={isLoading}
+              onClick={() => handleBuy()}
+              disabled={isLoading || !provider}
               className="w-full rounded bg-gold px-6 py-4 font-western text-2xl text-dusk hover:bg-yellow-500 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
             >
-              {isLoading ? "..." : t("pass.buy", locale)}
+              {isLoading
+                ? "..."
+                : provider === "abacatepay"
+                  ? t("pass.buy", locale)
+                  : provider === "stripe"
+                    ? t("pass.buyCard", locale)
+                    : locale === "pt"
+                      ? "Escolha a forma de pagamento"
+                      : "Choose payment method"}
             </button>
 
             {!isAuthenticated && (
@@ -140,9 +186,11 @@ export default function SunsetPassModal({
             )}
 
             <p className="text-center text-xs text-sand/60 mt-4">
-              {locale === "pt"
-                ? "Pagamento único via Pix • Processado por Abacate Pay"
-                : "One-time payment via Pix • Processed by Abacate Pay"}
+              {provider === "abacatepay"
+                ? t("pass.processorAbacate", locale)
+                : provider === "stripe"
+                  ? t("pass.processorStripe", locale)
+                  : ""}
             </p>
           </>
         )}

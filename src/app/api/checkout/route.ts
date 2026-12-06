@@ -1,5 +1,13 @@
 import { NextRequest, NextResponse } from "next/server";
-import { getAbacateClient, SUNSET_PASS_PRICE_CENTS, paymentsEnabled } from "@/lib/abacate";
+import { getAbacateClient } from "@/lib/abacate";
+import { createCheckoutSession } from "@/lib/stripe";
+import {
+  paymentsEnabled,
+  getPaymentConfig,
+  detectCountryFromHeaders,
+  SUNSET_PASS_PRODUCT_ID,
+  type PaymentProvider,
+} from "@/lib/payments";
 import { verifySessionToken } from "@/lib/auth";
 import { db } from "@/db";
 import { players, purchases } from "@/db/schema";
@@ -33,7 +41,7 @@ export async function POST(req: NextRequest) {
   const existingPurchase = await db
     .select()
     .from(purchases)
-    .where(and(eq(purchases.playerId, player.id), eq(purchases.product, "sunset_pass"), eq(purchases.status, "paid")))
+    .where(and(eq(purchases.playerId, player.id), eq(purchases.product, SUNSET_PASS_PRODUCT_ID), eq(purchases.status, "paid")))
     .limit(1);
 
   if (existingPurchase.length > 0) {
@@ -41,50 +49,110 @@ export async function POST(req: NextRequest) {
   }
 
   try {
-    const abacate = getAbacateClient();
+    // Parse request body to get preferred provider (manual override)
+    const body = await req.json().catch(() => ({}));
+    const preferredProvider = body.provider as PaymentProvider | undefined;
+
+    // Detect country and determine payment config
+    const country = detectCountryFromHeaders(req.headers);
+    const paymentConfig = getPaymentConfig(country, preferredProvider);
+
     const siteUrl = process.env.SITE_URL || "http://localhost:3000";
 
-    // Create checkout via Abacate Pay
-    const response = await abacate.billing.create({
-      frequency: "ONE_TIME",
-      methods: ["PIX"],
-      products: [
-        {
-          externalId: "sunset_pass",
-          name: "Sunset Pass",
-          description: "Chapéus, cores extras e salas privadas / Hats, extra colors and private rooms",
-          quantity: 1,
-          price: SUNSET_PASS_PRICE_CENTS,
+    if (paymentConfig.provider === "abacatepay") {
+      // Create checkout via Abacate Pay
+      const abacate = getAbacateClient();
+      const response = await abacate.billing.create({
+        frequency: "ONE_TIME",
+        methods: ["PIX"],
+        products: [
+          {
+            externalId: SUNSET_PASS_PRODUCT_ID,
+            name: "Sunset Pass",
+            description: "Chapéus, cores extras e salas privadas / Hats, extra colors and private rooms",
+            quantity: 1,
+            price: paymentConfig.priceCents,
+          },
+        ],
+        returnUrl: `${siteUrl}/?checkout=success`,
+        completionUrl: `${siteUrl}/?checkout=complete`,
+        customer: {
+          email: player.email,
         },
-      ],
-      returnUrl: `${siteUrl}/?checkout=success`,
-      completionUrl: `${siteUrl}/?checkout=complete`,
-      customer: {
-        email: player.email,
-      },
-    });
+      });
 
-    if (!response.data) {
-      console.error("Abacate Pay error:", response.error);
-      return NextResponse.json({ error: "Failed to create checkout" }, { status: 500 });
+      if (!response.data) {
+        console.error("Abacate Pay error:", response.error);
+        return NextResponse.json({ error: "Failed to create checkout" }, { status: 500 });
+      }
+
+      // Create pending purchase record
+      await db.insert(purchases).values({
+        playerId: player.id,
+        product: SUNSET_PASS_PRODUCT_ID,
+        provider: "abacatepay",
+        currency: "BRL",
+        abacateCheckoutId: response.data.id,
+        status: "pending",
+        amountCents: paymentConfig.priceCents,
+      });
+
+      // Track checkout_started event
+      await trackEvent("checkout_started", req, {
+        product: SUNSET_PASS_PRODUCT_ID,
+        provider: "abacatepay",
+        currency: "BRL",
+        amountCents: paymentConfig.priceCents,
+      });
+
+      return NextResponse.json({
+        checkoutUrl: response.data.url,
+        checkoutId: response.data.id,
+        provider: "abacatepay",
+      });
+    } else if (paymentConfig.provider === "stripe") {
+      // Create checkout via Stripe
+      const stripeSession = await createCheckoutSession({
+        productName: "Sunset Pass",
+        productDescription: "Exclusive hats, extra colors, supporter badge and private rooms with custom names",
+        priceCents: paymentConfig.priceCents,
+        currency: paymentConfig.currency,
+        customerEmail: player.email,
+        successUrl: `${siteUrl}/?checkout=success`,
+        cancelUrl: `${siteUrl}/?checkout=cancel`,
+        metadata: {
+          playerId: player.id,
+          product: SUNSET_PASS_PRODUCT_ID,
+        },
+      });
+
+      // Create pending purchase record
+      await db.insert(purchases).values({
+        playerId: player.id,
+        product: SUNSET_PASS_PRODUCT_ID,
+        provider: "stripe",
+        currency: paymentConfig.currency,
+        stripeCheckoutId: stripeSession.id,
+        status: "pending",
+        amountCents: paymentConfig.priceCents,
+      });
+
+      // Track checkout_started event
+      await trackEvent("checkout_started", req, {
+        product: SUNSET_PASS_PRODUCT_ID,
+        provider: "stripe",
+        currency: paymentConfig.currency,
+        amountCents: paymentConfig.priceCents,
+      });
+
+      return NextResponse.json({
+        checkoutUrl: stripeSession.url,
+        checkoutId: stripeSession.id,
+        provider: "stripe",
+      });
     }
 
-    // Create pending purchase record
-    await db.insert(purchases).values({
-      playerId: player.id,
-      product: "sunset_pass",
-      abacateCheckoutId: response.data.id,
-      status: "pending",
-      amountCents: SUNSET_PASS_PRICE_CENTS,
-    });
-
-    // Track checkout_started event
-    await trackEvent("checkout_started", req, { product: "sunset_pass", amountCents: SUNSET_PASS_PRICE_CENTS });
-
-    return NextResponse.json({
-      checkoutUrl: response.data.url,
-      checkoutId: response.data.id,
-    });
+    return NextResponse.json({ error: "Invalid payment provider" }, { status: 400 });
   } catch (error) {
     console.error("Checkout creation failed:", error);
     return NextResponse.json({ error: "Failed to create checkout" }, { status: 500 });

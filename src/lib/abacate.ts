@@ -14,11 +14,3 @@ export function getAbacateClient(): AbacatePayClient {
   }
   return abacateClient;
 }
-
-export const SUNSET_PASS_PRODUCT_ID = "sunset_pass";
-export const SUNSET_PASS_PRICE_CENTS = 990; // R$ 9,90
-
-// Check if payments are enabled
-export function paymentsEnabled(): boolean {
-  return Boolean(process.env.ABACATEPAY_API_KEY);
-}
