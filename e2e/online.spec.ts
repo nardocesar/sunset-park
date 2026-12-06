@@ -1,5 +1,14 @@
 import { expect, test, type Page } from "@playwright/test";
 
+/** Guarda violações de CSP da página: nenhuma pode acontecer na sala nem na partida. */
+const watchCsp = (page: Page) => {
+  const blocked: string[] = [];
+  page.on("console", (m) => {
+    if (/Content Security Policy/i.test(m.text())) blocked.push(m.text());
+  });
+  return blocked;
+};
+
 const playerX = (page: Page, i: number) => page.evaluate((i) => window.__sunsetPark!.world.players[i].x, i);
 
 test("duas abas: criar sala, entrar pelo link, trocar cowboy e escolher fase", async ({ context }) => {
@@ -32,6 +41,7 @@ test("duas abas: criar sala, entrar pelo link, trocar cowboy e escolher fase", a
 test("partida online: cada aba move o próprio cowboy e a outra vê", async ({ context }) => {
   const a = await context.newPage();
   const b = await context.newPage();
+  const blocked = [a, b].map(watchCsp);
   await a.goto("/");
   await a.getByLabel("Nickname").fill("Ana");
   await a.getByRole("button", { name: "Create room" }).click();
@@ -81,4 +91,5 @@ test("partida online: cada aba move o próprio cowboy e a outra vê", async ({ c
   await a.bringToFront();
   await a.keyboard.press("Escape");
   await expect(b.getByTestId("member-0")).toBeVisible();
+  expect(blocked.flat()).toEqual([]);
 });

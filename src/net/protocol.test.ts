@@ -46,5 +46,10 @@ describe("protocolo", () => {
     expect(cleanNick("Ana\u2028Bia")).toBe("AnaBia"); // quebra de linha Unicode
     expect(cleanNick("Ana \t  Bia")).toBe("Ana Bia");
     expect(cleanNick("👩\u200D🚀 Ana")).toBe("👩\u200D🚀 Ana"); // emoji composto continua
+    const england = "🏴\u{E0067}\u{E0062}\u{E0065}\u{E006E}\u{E0067}\u{E007F}";
+    expect(cleanNick(england)).toBe(england); // bandeira com tags continua
+    expect(cleanNick("\u3164\u3164")).toBeNull(); // letras que se desenham em branco
+    expect(cleanNick("\u2800")).toBeNull();
+    expect(cleanNick("A\u115Fna")).toBe("Ana");
   });
 });

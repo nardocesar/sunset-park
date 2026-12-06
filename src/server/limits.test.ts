@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { clientIp, createLimiter, originAllowed } from "./limits";
+import { clientIp, createLimiter, ipKey, originAllowed } from "./limits";
 
 describe("limitador por chave", () => {
   it("deixa passar até o máximo dentro da janela e libera quando ela vira", () => {
@@ -45,5 +45,22 @@ describe("IP do cliente", () => {
   it("atrás de proxy usa a última entrada (a que o proxy acrescentou), não a forjável", () => {
     expect(clientIp(req("6.6.6.6, 1.2.3.4"), true)).toBe("1.2.3.4");
     expect(clientIp(req(undefined), true)).toBe("10.0.0.1");
+  });
+});
+
+describe("chave de IP", () => {
+  it("IPv4 (puro ou mapeado) fica igual; IPv6 vira o /64", () => {
+    expect(ipKey("1.2.3.4")).toBe("1.2.3.4");
+    expect(ipKey("::ffff:1.2.3.4")).toBe("1.2.3.4");
+    expect(ipKey("2001:db8:aa:bb:1:2:3:4")).toBe("2001:db8:aa:bb::/64");
+    expect(ipKey("2001:0db8:00aa:00bb::9")).toBe("2001:db8:aa:bb::/64");
+    expect(ipKey("2001:db8::1")).toBe("2001:db8:0:0::/64");
+    expect(ipKey("::1")).toBe("0:0:0:0::/64");
+    expect(ipKey("fe80::1%eth0")).toBe("fe80:0:0:0::/64");
+  });
+
+  it("dois endereços do mesmo /64 dividem a mesma conta", () => {
+    expect(ipKey("2001:db8:aa:bb::1")).toBe(ipKey("2001:db8:aa:bb:ffff::2"));
+    expect(ipKey("2001:db8:aa:bb::1")).not.toBe(ipKey("2001:db8:aa:bc::1"));
   });
 });

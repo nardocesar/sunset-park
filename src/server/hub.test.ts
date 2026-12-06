@@ -72,10 +72,41 @@ describe("hub — proteção", () => {
       throw new Error("bug");
     };
     a.send({ t: "ping", at: 1 });
-    expect(await a.closed).toBe(1011);
+    expect(await a.closed).toBe(1006); // terminate
     expect(hub.rooms.has(room.code)).toBe(false);
     expect(logged).toContain("room_crashed");
     await (await create()).next("room");
+  });
+
+  it("exceção no tick derruba só aquela sala", async () => {
+    const a = await create();
+    const { room: ra } = await a.next("room");
+    const b = await create();
+    const { room: rb } = await b.next("room");
+    hub.rooms.get(ra.code)!.tick = () => {
+      throw new Error("bug");
+    };
+    expect(await a.closed).toBe(1006); // terminate
+    expect(hub.rooms.has(ra.code)).toBe(false);
+    expect(hub.rooms.has(rb.code)).toBe(true);
+    b.send({ t: "ping", at: 1 });
+    await b.next("pong");
+  });
+
+  it("sala morta não recebe mais mensagens nem é derrubada duas vezes", async () => {
+    const a = await create();
+    const { room } = await a.next("room");
+    let calls = 0;
+    hub.rooms.get(room.code)!.handle = () => {
+      calls++;
+      throw new Error("bug");
+    };
+    // as duas chegam juntas: a segunda já encontra a sala fora do ar
+    a.send({ t: "ping", at: 1 });
+    a.send({ t: "ping", at: 2 });
+    await a.closed;
+    expect(calls).toBe(1);
+    expect(logged.filter((e) => e === "room_crashed")).toHaveLength(1);
   });
 
   it("recusa WebSocket aberto por outro site", async () => {
@@ -107,6 +138,17 @@ describe("hub — proteção", () => {
     expect(await (await create()).next("error")).toEqual({ t: "error", code: "busy" });
   });
 
+  it("limita salas abertas ao mesmo tempo por IP", async () => {
+    await startHub({ roomsPerIp: 1 });
+    const a = await create();
+    await a.next("room");
+    expect(await (await create()).next("error")).toEqual({ t: "error", code: "busy" });
+    a.ws.close();
+    await a.closed;
+    // a sala só some depois do prazo de sala vazia; o teto vale enquanto ela existir
+    expect(hub.stats().rooms).toBe(1);
+  });
+
   it("limita códigos errados por IP: varrer códigos não funciona", async () => {
     await startHub({ failedJoinsPerIpPerMin: 2 });
     const codes: string[] = [];
@@ -122,6 +164,15 @@ describe("hub — proteção", () => {
     await startHub({ joinTimeoutMs: 50 });
     const c = await testClient(url);
     expect(await c.closed).toBe(1008);
+  });
+
+  it("quem responde ao ping continua conectado", async () => {
+    await startHub({ heartbeatMs: 30 });
+    const c = await create();
+    await c.next("room");
+    await new Promise((r) => setTimeout(r, 200));
+    c.send({ t: "ping", at: 1 });
+    await c.next("pong");
   });
 
   it("quem não responde ao ping é derrubado", async () => {

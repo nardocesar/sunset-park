@@ -39,8 +39,12 @@ const SLUG_RE = /^(\d{1,2}-\d{1,2}|random)$/;
 
 /** Algo que aparece na tela: letra, número, símbolo (emoji) ou pontuação. */
 const VISIBLE = /[\p{L}\p{N}\p{S}\p{P}]/u;
-/** Controle e formatação (inversão de direção, largura zero…), menos o ZWJ que junta emojis. */
-const HIDDEN = /(?!\u200D)[\p{Cc}\p{Cf}\p{Zl}\p{Zp}\p{Co}\p{Cn}]/gu;
+/**
+ * Controle e formatação (inversão de direção, largura zero…), menos o ZWJ e as tags que
+ * compõem emojis (🏴 de bandeiras regionais). Mais as letras "vazias" que se desenham em branco.
+ */
+const HIDDEN =
+  /(?![\u200D\u{E0020}-\u{E007F}])[\p{Cc}\p{Cf}\p{Zl}\p{Zp}\p{Co}\p{Cn}]|[\u115F\u1160\u3164\uFFA0\u2800]/gu;
 
 /**
  * Apelido sem caracteres invisíveis nem espaços nas pontas, com pelo menos um visível;

@@ -21,6 +21,8 @@ export type HubLimits = {
   maxConnsPerIp: number;
   /** Salas que um IP pode criar por minuto. */
   roomsPerIpPerMin: number;
+  /** Salas abertas ao mesmo tempo criadas pelo mesmo IP: poucos IPs não lotam o teto global. */
+  roomsPerIp: number;
   /** Códigos errados por IP por minuto: torna inviável varrer os códigos atrás de salas. */
   failedJoinsPerIpPerMin: number;
   /** Quem conecta e não manda `join` nesse tempo é derrubado. */
@@ -37,6 +39,7 @@ export const DEFAULT_LIMITS: HubLimits = {
   maxRooms: 1000,
   maxConnsPerIp: 24,
   roomsPerIpPerMin: 10,
+  roomsPerIp: 5,
   failedJoinsPerIpPerMin: 10,
   joinTimeoutMs: 10_000,
   heartbeatMs: 20_000,
@@ -47,12 +50,26 @@ export const DEFAULT_LIMITS: HubLimits = {
 export type Hub = ReturnType<typeof createHub>;
 
 /** Liga sockets a salas. Cada socket começa com `join`; depois tudo vai para a sala dele. */
-export function createHub(deps: Omit<RoomDeps, "newId">, limits: Partial<HubLimits> = {}, log: Log = defaultLog) {
+export function createHub(deps: Omit<RoomDeps, "newId">, limits: Partial<HubLimits> = {}, baseLog: Log = defaultLog) {
   const L = { ...DEFAULT_LIMITS, ...limits };
+  // recusas e limites: no máximo 5 linhas por minuto por (evento, IP), para o ataque não inundar o log
+  const noisy = createLimiter(MINUTE, 5);
+  const log: Log = (event, fields) => {
+    if ((event === "rejected" || event === "rate_limited") && !noisy.hit(`${event}:${fields?.ip}`, Date.now())) return;
+    baseLog(event, fields);
+  };
   const rooms = new Map<string, Room>();
   /** Sockets de cada sala: se a sala quebrar, todos são avisados (fechados). */
   const sockets = new Map<Room, Set<WebSocket>>();
   const connsByIp = new Map<string, number>();
+  /** Quem criou cada sala e quantas salas abertas cada IP tem. */
+  const creatorOf = new Map<Room, string>();
+  const roomsByIp = new Map<string, number>();
+  const bump = (m: Map<string, number>, k: string, d: number) => {
+    const v = (m.get(k) ?? 0) + d;
+    if (v > 0) m.set(k, v);
+    else m.delete(k);
+  };
   const roomCreates = createLimiter(MINUTE, L.roomsPerIpPerMin);
   const failedJoins = createLimiter(MINUTE, L.failedJoinsPerIpPerMin);
   const wss = new WebSocketServer({ noServer: true, maxPayload: MAX_MSG * 2 });
@@ -65,12 +82,26 @@ export function createHub(deps: Omit<RoomDeps, "newId">, limits: Partial<HubLimi
     return code;
   };
 
+  /** A sala ainda está no ar? (o código pode ter sido reaproveitado por outra) */
+  const live = (room: Room) => rooms.get(room.code) === room;
+
+  const removeRoom = (room: Room) => {
+    if (!live(room)) return;
+    rooms.delete(room.code);
+    sockets.delete(room);
+    const ip = creatorOf.get(room);
+    if (ip !== undefined) bump(roomsByIp, ip, -1);
+    creatorOf.delete(room);
+  };
+
   /** Sala que lançou exceção sai do ar sozinha; o resto do servidor segue. */
   const killRoom = (room: Room, err: unknown) => {
+    if (!live(room)) return;
     log("room_crashed", { room: room.code, err: String(err), stack: err instanceof Error ? err.stack : undefined });
-    rooms.delete(room.code);
-    for (const ws of sockets.get(room) ?? []) ws.close(1011, "error");
-    sockets.delete(room);
+    const members = sockets.get(room) ?? [];
+    removeRoom(room);
+    // terminate, não close: sem esperar o cliente, nada mais chega a esta sala
+    for (const ws of members) ws.terminate();
   };
 
   const reject = (socket: Duplex, status: number, text: string) => {
@@ -82,7 +113,7 @@ export function createHub(deps: Omit<RoomDeps, "newId">, limits: Partial<HubLimi
     let budget = MAX_MSGS_PER_SEC;
     let windowStart = Date.now();
     let alive = true;
-    connsByIp.set(ip, (connsByIp.get(ip) ?? 0) + 1);
+    bump(connsByIp, ip, 1);
     const send = (msg: ServerMsg) => {
       if (ws.readyState === ws.OPEN) ws.send(JSON.stringify(msg));
     };
@@ -109,14 +140,24 @@ export function createHub(deps: Omit<RoomDeps, "newId">, limits: Partial<HubLimi
         return ws.close(1000);
       }
       if (!room) {
-        if (rooms.size >= L.maxRooms || !roomCreates.hit(ip, now)) {
-          log("rate_limited", { ip, what: rooms.size >= L.maxRooms ? "max_rooms" : "room_create" });
+        const why =
+          rooms.size >= L.maxRooms
+            ? "max_rooms"
+            : (roomsByIp.get(ip) ?? 0) >= L.roomsPerIp
+              ? "rooms_per_ip"
+              : !roomCreates.hit(ip, now)
+                ? "room_create"
+                : null;
+        if (why) {
+          log("rate_limited", { ip, what: why });
           send({ t: "error", code: "busy" });
           return ws.close(1000);
         }
         room = createRoom(newCode(), { ...deps, newId: randomUUID }, now);
         rooms.set(room.code, room);
         sockets.set(room, new Set());
+        creatorOf.set(room, ip);
+        bump(roomsByIp, ip, 1);
         log("room_created", { room: room.code, ip, rooms: rooms.size });
       }
       const res = room.join(msg.nick, msg.token, send, now);
@@ -149,6 +190,7 @@ export function createHub(deps: Omit<RoomDeps, "newId">, limits: Partial<HubLimi
         }
       }
 
+      if (!live(bound.room)) return ws.terminate(); // sala removida: nada mais vai para ela
       try {
         const err = bound.room.handle(bound.id, msg, now);
         if (err === "drop") return ws.close(1008, "invalid");
@@ -161,10 +203,8 @@ export function createHub(deps: Omit<RoomDeps, "newId">, limits: Partial<HubLimi
     ws.on("close", () => {
       clearTimeout(joinTimer);
       clearInterval(heartbeat);
-      const left = (connsByIp.get(ip) ?? 1) - 1;
-      if (left > 0) connsByIp.set(ip, left);
-      else connsByIp.delete(ip);
-      if (!bound || rooms.get(bound.room.code) !== bound.room) return; // sala já removida
+      bump(connsByIp, ip, -1);
+      if (!bound || !live(bound.room)) return; // sala já removida
       sockets.get(bound.room)?.delete(ws);
       try {
         bound.room.disconnect(bound.id, send, Date.now());
@@ -176,13 +216,10 @@ export function createHub(deps: Omit<RoomDeps, "newId">, limits: Partial<HubLimi
 
   const loop = setInterval(() => {
     const now = Date.now();
-    for (const [code, room] of rooms) {
+    for (const room of rooms.values()) {
       try {
         room.tick(now);
-        if (room.isDead(now)) {
-          rooms.delete(code);
-          sockets.delete(room);
-        }
+        if (room.isDead(now)) removeRoom(room);
       } catch (err) {
         killRoom(room, err);
       }

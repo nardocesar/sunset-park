@@ -9,6 +9,8 @@ const dev = process.env.NODE_ENV !== "production";
 const port = Number(process.env.PORT ?? 3000);
 /** Em produção (Railway) há um proxy na frente que acrescenta o IP real ao X-Forwarded-For. */
 const trustProxy = (process.env.TRUST_PROXY ?? (dev ? "0" : "1")) === "1";
+/** Válvula de emergência: WS_LIMITS=0 desliga os limites por IP (o teto global de salas fica). */
+const perIpOff = process.env.WS_LIMITS === "0";
 const allowedOrigins = (process.env.ALLOWED_ORIGINS ?? "").split(",").map((o) => o.trim()).filter(Boolean);
 const app = next({ dev });
 
@@ -32,11 +34,19 @@ app.prepare().then(() => {
         return bestTimeBySlug(slug, players);
       },
     },
-    { trustProxy, allowedOrigins },
+    {
+      trustProxy,
+      allowedOrigins,
+      ...(perIpOff && {
+        maxConnsPerIp: Infinity,
+        roomsPerIp: Infinity,
+        roomsPerIpPerMin: Infinity,
+        failedJoinsPerIpPerMin: Infinity,
+      }),
+    },
   );
 
   const server = createServer((req, res) => handle(req, res));
-  server.on("clientError", (_err, socket) => socket.destroy());
   // /ws é das salas; o resto (HMR em dev) continua com o Next
   server.on("upgrade", (req, socket, head) => {
     if (req.url?.startsWith("/ws")) hub.handleUpgrade(req, socket, head);
@@ -44,5 +54,5 @@ app.prepare().then(() => {
     else socket.destroy();
   });
   setInterval(() => log("stats", hub.stats()), 60_000).unref();
-  server.listen(port, () => log("listening", { port, dev, trustProxy }));
+  server.listen(port, () => log("listening", { port, dev, trustProxy, perIpLimits: !perIpOff }));
 });
