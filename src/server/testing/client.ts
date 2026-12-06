@@ -2,8 +2,8 @@ import WebSocket from "ws";
 import type { ClientMsg, ServerMsg } from "@/net/protocol";
 
 /** Cliente WebSocket de teste: guarda tudo o que chega e espera por tipo de mensagem. */
-export async function testClient(url: string) {
-  const ws = new WebSocket(url);
+export async function testClient(url: string, opts?: WebSocket.ClientOptions) {
+  const ws = new WebSocket(url, opts);
   const inbox: ServerMsg[] = [];
   ws.on("message", (data) => inbox.push(JSON.parse(String(data)) as ServerMsg));
   const closed = new Promise<number>((resolve) => ws.on("close", (code) => resolve(code)));

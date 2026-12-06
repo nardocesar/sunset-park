@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { getBestTime } from "@/app/room/[code]/actions";
 import { sharedAudio } from "@/game/audio";
 import { VIEW_H, VIEW_W } from "@/game/engine/constants";
 import { parseLevel } from "@/game/engine/level";
@@ -45,10 +44,6 @@ export default function OnlineGame({ start, you, isHost, nicks, cosmetics, send,
   const [bestMs, setBestMs] = useState<number | null>(null);
   const [muted, setMuted] = useState(false);
   const def = LEVELS.find((l) => l.slug === start.slug)!;
-
-  useEffect(() => {
-    getBestTime(start.slug, start.seats.length).then(setBestMs, () => {});
-  }, [start]);
 
   useEffect(() => {
     const ctx = canvasRef.current?.getContext("2d");
@@ -102,6 +97,9 @@ export default function OnlineGame({ start, you, isHost, nicks, cosmetics, send,
           setPaused(null);
           clock.clear();
           ping();
+          break;
+        case "best":
+          setBestMs(msg.bestMs);
           break;
         case "cleared":
           setCleared({ timeMs: msg.timeMs, bestMs: msg.bestMs });

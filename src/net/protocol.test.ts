@@ -38,4 +38,22 @@ describe("protocolo", () => {
     expect(cleanNick("   ")).toBeNull();
     expect(cleanNick("<b>Ana</b>")).toBe("<b>Ana</b>"); // HTML vira texto na UI, não é removido
   });
+
+  it("apelido sem caracteres invisíveis que enganam a leitura", () => {
+    expect(cleanNick("Ana\u202Eoir")).toBe("Anaoir"); // inversão de direção
+    expect(cleanNick("A\u200Bn\uFEFFa")).toBe("Ana"); // largura zero
+    expect(cleanNick("\u200B\u200D")).toBeNull(); // só invisível
+    expect(cleanNick("Ana\u2028Bia")).toBe("AnaBia"); // quebra de linha Unicode
+    expect(cleanNick("Ana \t  Bia")).toBe("Ana Bia");
+    expect(cleanNick("👩\u200D🚀 Ana")).toBe("👩\u200D🚀 Ana"); // emoji composto continua
+    const england = "🏴\u{E0067}\u{E0062}\u{E0065}\u{E006E}\u{E0067}\u{E007F}";
+    expect(cleanNick(england)).toBe(england); // bandeira com tags continua
+    expect(cleanNick("\u3164\u3164")).toBeNull(); // letras que se desenham em branco
+    expect(cleanNick("\u2800")).toBeNull();
+    expect(cleanNick("A\u115Fna")).toBe("Ana");
+    expect(cleanNick("Ana\u{E0020}\u{E0041}")).toBe("Ana"); // tags fora de bandeira
+    expect(cleanNick("A\u200Dna")).toBe("Ana"); // ZWJ fora de emoji
+    expect(cleanNick("👨\u200D👩\u200D👧")).toBe("👨\u200D👩\u200D👧"); // família continua
+    expect(cleanNick("❤\uFE0F\u200D🔥")).toBe("❤\uFE0F\u200D🔥"); // com seletor de variação
+  });
 });

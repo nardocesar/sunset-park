@@ -16,6 +16,7 @@ function setup() {
       random: () => 0,
       newId: () => `id${++n}`,
       levels: [...LEVELS, TINY],
+      bestTime: async () => 777,
       onCleared: async (slug, players, ms) => {
         cleared.push([slug, players, ms]);
         return 1234;
@@ -184,6 +185,20 @@ describe("sala — partida", () => {
     expect(b2.map((m) => m.t)).toEqual(expect.arrayContaining(["welcome", "room", "start", "snapshot", "resume"]));
     expect(a.last("resume")).toMatchObject({ t: "resume", s: 30 });
     expect(a.room().state).toBe("playing");
+  });
+
+  it("início manda o recorde da fase a quem joga, e de novo a quem reconecta", async () => {
+    const { room, a, b } = playing();
+    await Promise.resolve();
+    await Promise.resolve();
+    expect(a.last("best")).toEqual({ t: "best", bestMs: 777 });
+    expect(b.last("best")).toEqual({ t: "best", bestMs: 777 });
+
+    const bTok = b.last("welcome")!.token;
+    room.disconnect("id3", b.send, at(1));
+    const b2: ServerMsg[] = [];
+    room.join("Bia", bTok, (m) => void b2.push(m), at(2));
+    expect(b2).toContainEqual({ t: "best", bestMs: 777 });
   });
 
   it("prazo expira na pausa: volta ao lobby sem ele e o próximo vira anfitrião", () => {

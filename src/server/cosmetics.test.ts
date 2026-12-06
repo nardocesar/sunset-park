@@ -15,6 +15,7 @@ describe("Cosmetics determinism", () => {
         return () => `id-${id++}`;
       })(),
       levels: LEVELS.map((l, i) => ({ ...l, slug: `${Math.floor(i / 4) + 1}-${(i % 4) + 1}` })),
+      bestTime: async () => null,
       onCleared: async () => null,
     };
 
@@ -59,6 +60,7 @@ describe("Cosmetics determinism", () => {
       random: () => 0.5,
       newId: () => "id1",
       levels: LEVELS.map((l, i) => ({ ...l, slug: `${Math.floor(i / 4) + 1}-${(i % 4) + 1}` })),
+      bestTime: async () => null,
       onCleared: async () => null,
     };
 
