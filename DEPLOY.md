@@ -25,7 +25,7 @@ NEXT_PUBLIC_SUPPORT_EMAIL=contato@playsunsetpark.com
 NEXT_PUBLIC_WHATSAPP_NUMBER=5511999999999  # Your support WhatsApp (optional, leave empty to hide)
 
 # JWT secret (generate with: openssl rand -base64 32)
-JWT_SECRET=<long-random-string>
+JWT_SECRET=<long-random-string>  # required, 32+ chars: openssl rand -base64 48 (without it sign-in is disabled)
 
 # Abacate Pay (from https://dashboard.abacatepay.com)
 ABACATEPAY_API_KEY=<your-api-key>
@@ -161,10 +161,7 @@ The game includes first-party, cookie-less analytics stored in Postgres. No thir
 Access the stats endpoint (requires `ADMIN_STATS_TOKEN`):
 
 ```bash
-# Via query param
-curl "https://your-domain.com/api/admin/stats?token=YOUR_TOKEN"
-
-# Via header
+# Only via header (a token in the URL would end up in proxy logs and browser history)
 curl -H "Authorization: Bearer YOUR_TOKEN" "https://your-domain.com/api/admin/stats"
 ```
 

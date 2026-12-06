@@ -6,7 +6,7 @@ import { LEVELS } from "@/game/levels";
 import { RIGHT } from "@/net/bits";
 import type { ServerMsg } from "@/net/protocol";
 import { createTimeline } from "@/net/timeline";
-import { createSessionToken } from "@/lib/auth";
+import { createEntitlementToken, createSessionToken } from "@/lib/auth";
 import { createHub, type Hub, type HubLimits } from "./hub";
 import { COUNTDOWN_MS } from "./match";
 import { testClient } from "./testing/client";
@@ -110,13 +110,26 @@ describe("hub — proteção", () => {
     expect(logged.filter((e) => e === "room_crashed")).toHaveLength(1);
   });
 
-  it("token de sessão enviado como entitlement derruba só aquele socket", async () => {
-    // o payload da sessão não tem `cosmetics`: na master isso era exceção solta no join
+  it("token de sessão enviado como entitlement não vale como Pass", async () => {
+    // mesmo segredo, outro `aud`: entra como jogador comum, sem nome de sala nem selo
     const c = await testClient(url);
-    c.send({ t: "join", code: null, nick: "Ana", token: null, entitlement: createSessionToken("p1", "a@b.c") });
-    expect(await c.closed).toBe(1011);
-    expect(logged).toContain("join_failed");
-    await (await create()).next("room");
+    c.send({ t: "join", code: null, nick: "Ana", token: null, entitlement: createSessionToken("p1", "a@b.c"), customName: "Sala VIP" });
+    const m = await c.next("room");
+    expect(m.room.customName).toBeUndefined();
+    expect(m.room.members[0].badge).toBeFalsy();
+  });
+
+  it("nome de sala só com o Pass pago", async () => {
+    const free = await testClient(url);
+    free.send({ t: "join", code: null, nick: "Ana", token: null, entitlement: createEntitlementToken("p1", [], false, false), customName: "Sala VIP" });
+    expect((await free.next("room")).room.customName).toBeUndefined();
+
+    const paid = await testClient(url);
+    paid.send({ t: "join", code: null, nick: "Bia", token: null, entitlement: createEntitlementToken("p2", ["hat_sheriff"], true, true), customName: "  Sala\u202E VIP  " });
+    const m = await paid.next("room");
+    expect(m.room.customName).toBe("Sala VIP");
+    expect(m.room.members[0].badge).toBe(true);
+    expect(m.room.members[0].cosmetics?.hat).toBe("hat_sheriff");
   });
 
   it("recusa WebSocket aberto por outro site", async () => {

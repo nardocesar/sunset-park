@@ -1,48 +1,11 @@
 import { NextRequest, NextResponse } from "next/server";
 import { constructWebhookEvent } from "@/lib/stripe";
 import { db } from "@/db";
-import { purchases, playerCosmetics, playerEquipped } from "@/db/schema";
+import { purchases } from "@/db/schema";
 import { eq, and } from "drizzle-orm";
 import { trackEvent } from "@/lib/analytics";
+import { grantSunsetPass, revokeSunsetPass } from "@/lib/entitlements";
 import Stripe from "stripe";
-
-// Grant Sunset Pass cosmetics to a player (same as AbacatePay webhook)
-async function grantSunsetPass(playerId: string) {
-  const cosmetics = [
-    "hat_sheriff",
-    "hat_bandana",
-    "hat_cowboy",
-    "color_gold",
-    "color_silver",
-    "trail_dust",
-  ];
-
-  // Grant cosmetics (idempotent - ignore conflicts)
-  for (const cosmeticId of cosmetics) {
-    await db
-      .insert(playerCosmetics)
-      .values({
-        playerId,
-        cosmeticId,
-      })
-      .onConflictDoNothing();
-  }
-
-  // Set default equipped cosmetics if not already set
-  const existing = await db.select().from(playerEquipped).where(eq(playerEquipped.playerId, playerId)).limit(1);
-
-  if (existing.length === 0) {
-    await db.insert(playerEquipped).values({
-      playerId,
-      hat: "hat_sheriff",
-      trail: null,
-      badge: true,
-    });
-  } else {
-    // Update badge to true
-    await db.update(playerEquipped).set({ badge: true }).where(eq(playerEquipped.playerId, playerId));
-  }
-}
 
 export async function POST(req: NextRequest) {
   const webhookSecret = process.env.STRIPE_WEBHOOK_SECRET;
@@ -88,22 +51,10 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: "Missing metadata" }, { status: 400 });
     }
 
-    // Find the purchase by checkout ID
-    const [purchase] = await db
-      .select()
-      .from(purchases)
-      .where(and(eq(purchases.stripeCheckoutId, checkoutId), eq(purchases.status, "pending")))
-      .limit(1);
-
-    if (!purchase) {
-      console.warn(`Purchase not found for checkout ${checkoutId} - may be duplicate webhook`);
-      return NextResponse.json({ status: "ok" }, { status: 200 });
-    }
-
     // Only grant if payment is complete (not async pending)
     if (session.payment_status === "paid") {
-      // Update purchase to paid (idempotent)
-      await db
+      // pending → paid numa operação só: entrega repetida ou simultânea não concede duas vezes
+      const [purchase] = await db
         .update(purchases)
         .set({
           status: "paid",
@@ -111,7 +62,13 @@ export async function POST(req: NextRequest) {
           stripePaymentIntentId: paymentIntentId,
           rawEvent: event,
         })
-        .where(eq(purchases.id, purchase.id));
+        .where(and(eq(purchases.stripeCheckoutId, checkoutId), eq(purchases.status, "pending")))
+        .returning();
+
+      if (!purchase) {
+        console.warn(`Purchase not found for checkout ${checkoutId} - may be duplicate webhook`);
+        return NextResponse.json({ status: "ok" }, { status: 200 });
+      }
 
       // Grant entitlements
       if (purchase.product === "sunset_pass") {
@@ -135,7 +92,7 @@ export async function POST(req: NextRequest) {
           stripePaymentIntentId: paymentIntentId,
           rawEvent: event,
         })
-        .where(eq(purchases.id, purchase.id));
+        .where(and(eq(purchases.stripeCheckoutId, checkoutId), eq(purchases.status, "pending")));
     }
 
     return NextResponse.json({ status: "ok" }, { status: 200 });
@@ -146,27 +103,21 @@ export async function POST(req: NextRequest) {
     const session = event.data.object as Stripe.Checkout.Session;
     const checkoutId = session.id;
 
-    // Find the purchase by checkout ID
+    // pending → paid numa operação só
     const [purchase] = await db
-      .select()
-      .from(purchases)
-      .where(and(eq(purchases.stripeCheckoutId, checkoutId), eq(purchases.status, "pending")))
-      .limit(1);
-
-    if (!purchase) {
-      console.warn(`Purchase not found for checkout ${checkoutId} - may be duplicate webhook`);
-      return NextResponse.json({ status: "ok" }, { status: 200 });
-    }
-
-    // Update purchase to paid
-    await db
       .update(purchases)
       .set({
         status: "paid",
         paidAt: new Date(),
         rawEvent: event,
       })
-      .where(eq(purchases.id, purchase.id));
+      .where(and(eq(purchases.stripeCheckoutId, checkoutId), eq(purchases.status, "pending")))
+      .returning();
+
+    if (!purchase) {
+      console.warn(`Purchase not found for checkout ${checkoutId} - may be duplicate webhook`);
+      return NextResponse.json({ status: "ok" }, { status: 200 });
+    }
 
     // Grant entitlements
     if (purchase.product === "sunset_pass") {
@@ -196,7 +147,7 @@ export async function POST(req: NextRequest) {
         status: "failed",
         rawEvent: event,
       })
-      .where(eq(purchases.stripeCheckoutId, checkoutId));
+      .where(and(eq(purchases.stripeCheckoutId, checkoutId), eq(purchases.status, "pending")));
 
     return NextResponse.json({ status: "ok" }, { status: 200 });
   }
@@ -206,36 +157,46 @@ export async function POST(req: NextRequest) {
     const charge = event.data.object as Stripe.Charge;
     const paymentIntentId = typeof charge.payment_intent === "string" ? charge.payment_intent : null;
 
-    if (paymentIntentId) {
-      // Find the specific purchase by payment intent ID
+    // `refunded` só fica true no reembolso total; parcial mantém o Pass
+    if (paymentIntentId && charge.refunded) {
       const [purchase] = await db
-        .select()
-        .from(purchases)
+        .update(purchases)
+        .set({
+          status: "refunded",
+          rawEvent: event,
+        })
         .where(and(eq(purchases.stripePaymentIntentId, paymentIntentId), eq(purchases.status, "paid")))
-        .limit(1);
+        .returning();
 
       if (purchase) {
-        // Update only this specific purchase to refunded
-        await db
-          .update(purchases)
-          .set({
-            status: "refunded",
-            rawEvent: event,
-          })
-          .where(eq(purchases.id, purchase.id));
-
         console.log(`Marked purchase ${purchase.id} as refunded`);
-
-        // TODO: Revoke entitlements on full refund
-        // For Sunset Pass, would need to:
-        // - Remove cosmetics from player_cosmetics
-        // - Reset badge in player_equipped
-        // - Consider whether to revoke if player already used the content
+        if (purchase.product === "sunset_pass" && (await revokeSunsetPass(purchase.playerId))) {
+          console.log(`Revoked Sunset Pass from player ${purchase.playerId} (refunded via Stripe)`);
+        }
       } else {
         console.warn(`Purchase not found for payment intent ${paymentIntentId} - may be already refunded`);
       }
+    } else if (paymentIntentId) {
+      console.log(`Partial refund on payment intent ${paymentIntentId} - Sunset Pass kept`);
     }
 
+    return NextResponse.json({ status: "ok" }, { status: 200 });
+  }
+
+  // Contestação (chargeback): mesmo tratamento da AbacatePay, o Pass sai
+  if (eventType === "charge.dispute.created") {
+    const dispute = event.data.object as Stripe.Dispute;
+    const paymentIntentId = typeof dispute.payment_intent === "string" ? dispute.payment_intent : null;
+    if (paymentIntentId) {
+      const [purchase] = await db
+        .update(purchases)
+        .set({ status: "disputed", rawEvent: event })
+        .where(and(eq(purchases.stripePaymentIntentId, paymentIntentId), eq(purchases.status, "paid")))
+        .returning();
+      if (purchase?.product === "sunset_pass" && (await revokeSunsetPass(purchase.playerId))) {
+        console.log(`Revoked Sunset Pass from player ${purchase.playerId} (disputed via Stripe)`);
+      }
+    }
     return NextResponse.json({ status: "ok" }, { status: 200 });
   }
 

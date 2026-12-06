@@ -56,4 +56,18 @@ describe("protocolo", () => {
     expect(cleanNick("👨\u200D👩\u200D👧")).toBe("👨\u200D👩\u200D👧"); // família continua
     expect(cleanNick("❤\uFE0F\u200D🔥")).toBe("❤\uFE0F\u200D🔥"); // com seletor de variação
   });
+
+  it("nome de sala vem limpo, e inválido some sem derrubar o join", () => {
+    const join = { t: "join", code: null, nick: "Ana", token: null };
+    expect(parse({ ...join, customName: "  Sala\u202E  do  Oeste " })).toMatchObject({ customName: "Sala do Oeste" });
+    expect(parse({ ...join, customName: "x".repeat(33) })).not.toHaveProperty("customName");
+    expect(parse({ ...join, customName: "\u200B\u3164" })).not.toHaveProperty("customName");
+    expect(parse({ ...join, customName: 42 })).not.toHaveProperty("customName");
+  });
+
+  it("join mais gordo cabe: entitlement de 700 caracteres e nome de 32", () => {
+    const m = parse({ t: "join", code: null, nick: "x".repeat(16), token: "t".repeat(64), entitlement: "e".repeat(700), customName: "n".repeat(32) });
+    expect(m).toMatchObject({ entitlement: "e".repeat(700), customName: "n".repeat(32) });
+  });
 });
+

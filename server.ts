@@ -4,13 +4,15 @@ import { bestTimeBySlug, insertTimeBySlug } from "./src/db/queries";
 import { LEVELS } from "./src/game/levels";
 import { createHub } from "./src/server/hub";
 import { log } from "./src/server/log";
+import { perIpLimitsOff, trustProxyFromEnv } from "./src/server/limits";
+import { authConfigured } from "./src/lib/auth";
 
 const dev = process.env.NODE_ENV !== "production";
 const port = Number(process.env.PORT ?? 3000);
 /** Em produção (Railway) há um proxy na frente que acrescenta o IP real ao X-Forwarded-For. */
-const trustProxy = (process.env.TRUST_PROXY ?? (dev ? "0" : "1")) === "1";
+const trustProxy = trustProxyFromEnv();
 /** Válvula de emergência: WS_LIMITS=0 desliga os limites por IP (o teto global de salas fica). */
-const perIpOff = process.env.WS_LIMITS === "0";
+const perIpOff = perIpLimitsOff();
 const allowedOrigins = (process.env.ALLOWED_ORIGINS ?? "").split(",").map((o) => o.trim()).filter(Boolean);
 const app = next({ dev });
 
@@ -54,5 +56,9 @@ app.prepare().then(() => {
     else socket.destroy();
   });
   setInterval(() => log("stats", hub.stats()), 60_000).unref();
-  server.listen(port, () => log("listening", { port, dev, trustProxy, perIpLimits: !perIpOff }));
+  server.listen(port, () => {
+    log("listening", { port, dev, trustProxy, perIpLimits: !perIpOff });
+    // sem segredo próprio o login fica desligado (o jogo segue no ar): avisa alto no log
+    if (!authConfigured()) log("auth_disabled", { why: "JWT_SECRET ausente, padrão ou com menos de 32 caracteres" });
+  });
 });

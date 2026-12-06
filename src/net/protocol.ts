@@ -47,7 +47,11 @@ export type ServerMsg =
   | { t: "pong"; at: number; frame: number };
 
 export const MAX_NICK = 16;
-export const MAX_MSG = 512;
+/** Nome de sala privada (Sunset Pass). */
+export const MAX_ROOM_NAME = 32;
+/** Cabe o join mais gordo: token de entitlement com todos os cosméticos e nome de sala. */
+export const MAX_MSG = 1024;
+const MAX_ENTITLEMENT = 768;
 /** 4 letras sem I nem O (não se confundem com 1 e 0). */
 export const CODE_RE = /^[A-HJ-NP-Z]{4}$/;
 const SLUG_RE = /^(\d{1,2}-\d{1,2}|random)$/;
@@ -66,9 +70,18 @@ const HIDDEN =
  * Apelido sem caracteres invisíveis nem espaços nas pontas, com pelo menos um visível;
  * null se ficar vazio ou longo demais. Evita apelido em branco ou que inverte o texto ao lado.
  */
+function cleanText(raw: string, max: number): string | null {
+  const s = raw.normalize("NFC").replace(HIDDEN, (_, flag?: string, zwj?: string) => flag ?? zwj ?? "").replace(/\s+/g, " ").trim();
+  return s.length >= 1 && s.length <= max && VISIBLE.test(s) ? s : null;
+}
+
 export function cleanNick(raw: string): string | null {
-  const nick = raw.normalize("NFC").replace(HIDDEN, (_, flag?: string, zwj?: string) => flag ?? zwj ?? "").replace(/\s+/g, " ").trim();
-  return nick.length >= 1 && nick.length <= MAX_NICK && VISIBLE.test(nick) ? nick : null;
+  return cleanText(raw, MAX_NICK);
+}
+
+/** Nome de sala com a mesma limpeza do apelido; inválido vira null (a sala sai sem nome). */
+export function cleanRoomName(raw: string): string | null {
+  return cleanText(raw, MAX_ROOM_NAME);
 }
 
 const isInt = (v: unknown, min: number, max: number): v is number =>
@@ -89,10 +102,11 @@ export function parseClientMsg(raw: string): ClientMsg | null {
     case "join": {
       const code = o.code === null ? null : typeof o.code === "string" && CODE_RE.test(o.code) ? o.code : undefined;
       const token = o.token === null ? null : typeof o.token === "string" && o.token.length <= 64 ? o.token : undefined;
-      const entitlement = typeof o.entitlement === "string" && o.entitlement.length <= 512 ? o.entitlement : undefined;
+      const entitlement = typeof o.entitlement === "string" && o.entitlement.length <= MAX_ENTITLEMENT ? o.entitlement : undefined;
+      const customName = (typeof o.customName === "string" && cleanRoomName(o.customName)) || undefined;
       const nick = typeof o.nick === "string" ? cleanNick(o.nick) : null;
       if (code === undefined || token === undefined || nick === null) return null;
-      return { t: "join", code, nick, token, entitlement };
+      return { t: "join", code, nick, token, entitlement, ...(customName && { customName }) };
     }
     case "cowboy":
       return o.dir === 1 || o.dir === -1 ? { t: "cowboy", dir: o.dir } : null;

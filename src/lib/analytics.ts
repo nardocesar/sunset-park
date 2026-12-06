@@ -1,5 +1,6 @@
 import { db } from "@/db";
-import { analyticsEvents, pageviews } from "@/db/schema";
+import { analyticsEvents } from "@/db/schema";
+import { requestIp } from "@/lib/requestGuard";
 
 function getAnalyticsSalt(): string {
   // Fall back to JWT_SECRET if ANALYTICS_SALT is not set
@@ -18,14 +19,6 @@ async function getVisitorHash(ip: string | null, userAgent: string | null, date:
   const hashArray = Array.from(new Uint8Array(hashBuffer));
   const hashHex = hashArray.map((b) => b.toString(16).padStart(2, "0")).join("");
   return hashHex.slice(0, 16);
-}
-
-function getDeviceType(userAgent: string | null): string {
-  if (!userAgent) return "unknown";
-  const ua = userAgent.toLowerCase();
-  if (ua.includes("mobile") || ua.includes("android") || ua.includes("iphone")) return "mobile";
-  if (ua.includes("tablet") || ua.includes("ipad")) return "tablet";
-  return "desktop";
 }
 
 function isBot(userAgent: string | null): boolean {
@@ -47,54 +40,21 @@ function isBot(userAgent: string | null): boolean {
   return botPatterns.some((pattern) => ua.includes(pattern));
 }
 
-export async function trackPageview(request: Request) {
-  const userAgent = request.headers.get("user-agent");
+const MAX_META_KEYS = 8;
+const MAX_META_STRING = 64;
 
-  // Skip bots
-  if (isBot(userAgent)) {
-    return;
+type Meta = Record<string, string | number | boolean>;
+
+/** Metadados que vêm do navegador: pequenos e planos; qualquer outra coisa é descartada. */
+export function cleanMetadata(raw: unknown): Meta | undefined {
+  if (typeof raw !== "object" || raw === null || Array.isArray(raw)) return undefined;
+  const out: Meta = {};
+  for (const [k, v] of Object.entries(raw).slice(0, MAX_META_KEYS)) {
+    if (k.length > MAX_META_STRING) continue;
+    if (typeof v === "string") out[k] = v.slice(0, MAX_META_STRING);
+    else if ((typeof v === "number" && Number.isFinite(v)) || typeof v === "boolean") out[k] = v;
   }
-
-  const url = new URL(request.url);
-  const path = url.pathname;
-  const referrer = request.headers.get("referer");
-  const referrerHost = referrer ? new URL(referrer).hostname : null;
-  
-  // Extract UTM parameters
-  const utmSource = url.searchParams.get("utm_source");
-  const utmMedium = url.searchParams.get("utm_medium");
-  const utmCampaign = url.searchParams.get("utm_campaign");
-
-  // Get country from Cloudflare/Railway headers
-  const country = request.headers.get("cf-ipcountry") || request.headers.get("x-vercel-ip-country") || null;
-
-  // Get device type
-  const deviceType = getDeviceType(userAgent);
-
-  // Get visitor hash
-  const ip = request.headers.get("x-forwarded-for")?.split(",")[0] || request.headers.get("x-real-ip");
-  const date = new Date().toISOString().split("T")[0]; // YYYY-MM-DD
-  const visitorHash = await getVisitorHash(ip, userAgent, date);
-
-  try {
-    await db.insert(pageviews).values({
-      path,
-      referrerHost,
-      utmSource,
-      utmMedium,
-      utmCampaign,
-      country,
-      deviceType,
-      visitorHash,
-    });
-  } catch (error) {
-    // Non-blocking: log with full error details
-    console.error("Analytics pageview insert error:", error);
-    if (error instanceof Error) {
-      console.error("Error cause:", error.cause);
-      console.error("Error stack:", error.stack);
-    }
-  }
+  return Object.keys(out).length ? out : undefined;
 }
 
 export async function trackEvent(
@@ -112,7 +72,7 @@ export async function trackEvent(
   // Get visitor hash if request is available
   let visitorHash: string | null = null;
   if (request) {
-    const ip = request.headers.get("x-forwarded-for")?.split(",")[0] || request.headers.get("x-real-ip");
+    const ip = requestIp(request.headers);
     const date = new Date().toISOString().split("T")[0];
     visitorHash = await getVisitorHash(ip, userAgent, date);
   }

@@ -64,11 +64,24 @@ function bareIp(entry: string): string {
 /**
  * Atrás de proxy (Railway) o socket é do proxy; o IP real é a última entrada do
  * X-Forwarded-For, a que o próprio proxy acrescentou. As anteriores vêm do cliente.
- * Entrada que não é IP válido é ignorada (vale o endereço do socket).
+ * Entrada que não é IP válido é ignorada (vale o `fallback`, o endereço do socket).
  */
-export function clientIp(req: IncomingMessage, trustProxy: boolean): string {
-  const xff = req.headers["x-forwarded-for"];
+export function forwardedIp(xff: string | string[] | null | undefined, fallback: string, trustProxy: boolean): string {
   const raw = Array.isArray(xff) ? xff.join(",") : xff;
   const last = trustProxy && raw ? bareIp(raw.split(",").at(-1)!.trim()) : "";
-  return ipKey(isIP(last) ? last : req.socket.remoteAddress || "unknown");
+  return ipKey(isIP(last) ? last : fallback);
+}
+
+export function clientIp(req: IncomingMessage, trustProxy: boolean): string {
+  return forwardedIp(req.headers["x-forwarded-for"], req.socket.remoteAddress || "unknown", trustProxy);
+}
+
+/** Atrás do proxy do Railway em produção; em dev não há proxy e o cabeçalho seria do cliente. */
+export function trustProxyFromEnv(env: NodeJS.ProcessEnv = process.env): boolean {
+  return (env.TRUST_PROXY ?? (env.NODE_ENV === "production" ? "1" : "0")) === "1";
+}
+
+/** `WS_LIMITS=0` desliga os limites por IP (WebSocket e HTTP) se o proxy esconder o IP real. */
+export function perIpLimitsOff(env: NodeJS.ProcessEnv = process.env): boolean {
+  return env.WS_LIMITS === "0";
 }
