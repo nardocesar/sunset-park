@@ -42,6 +42,16 @@ describe("IP do cliente", () => {
     expect(clientIp(req("1.2.3.4"), false)).toBe("10.0.0.1");
   });
 
+  it("entrada malformada não derruba nada: cai no endereço do socket", () => {
+    for (const bad of ["1:2:3:4:5:6:7:8::1", "lixo", "999.1.1.1", "::::"]) expect(clientIp(req(bad), true)).toBe("10.0.0.1");
+  });
+
+  it("tira porta e colchetes que alguns proxies acrescentam", () => {
+    expect(clientIp(req("1.2.3.4:5678"), true)).toBe("1.2.3.4");
+    expect(clientIp(req("[2001:db8::1]:443"), true)).toBe("2001:db8:0:0::/64");
+    expect(clientIp(req("[2001:db8::1]"), true)).toBe("2001:db8:0:0::/64");
+  });
+
   it("atrás de proxy usa a última entrada (a que o proxy acrescentou), não a forjável", () => {
     expect(clientIp(req("6.6.6.6, 1.2.3.4"), true)).toBe("1.2.3.4");
     expect(clientIp(req(undefined), true)).toBe("10.0.0.1");
@@ -57,6 +67,7 @@ describe("chave de IP", () => {
     expect(ipKey("2001:db8::1")).toBe("2001:db8:0:0::/64");
     expect(ipKey("::1")).toBe("0:0:0:0::/64");
     expect(ipKey("fe80::1%eth0")).toBe("fe80:0:0:0::/64");
+    expect(ipKey("1:2:3:4:5:6:7:8::1")).toBe("invalid"); // não lança
   });
 
   it("dois endereços do mesmo /64 dividem a mesma conta", () => {

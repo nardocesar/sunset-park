@@ -40,18 +40,19 @@ const SLUG_RE = /^(\d{1,2}-\d{1,2}|random)$/;
 /** Algo que aparece na tela: letra, número, símbolo (emoji) ou pontuação. */
 const VISIBLE = /[\p{L}\p{N}\p{S}\p{P}]/u;
 /**
- * Controle e formatação (inversão de direção, largura zero…), menos o ZWJ e as tags que
- * compõem emojis (🏴 de bandeiras regionais). Mais as letras "vazias" que se desenham em branco.
+ * Varre o apelido mantendo só os invisíveis que compõem emoji: a bandeira 🏴 com suas tags
+ * (grupo 1) e o ZWJ entre dois emojis (grupo 2). Fora disso, controle e formatação (inversão
+ * de direção, largura zero, tags soltas…) e as letras "vazias" que se desenham em branco saem.
  */
 const HIDDEN =
-  /(?![\u200D\u{E0020}-\u{E007F}])[\p{Cc}\p{Cf}\p{Zl}\p{Zp}\p{Co}\p{Cn}]|[\u115F\u1160\u3164\uFFA0\u2800]/gu;
+  /(\u{1F3F4}[\u{E0020}-\u{E007E}]+\u{E007F})|(\p{Extended_Pictographic}\uFE0F?\u200D)(?=\p{Extended_Pictographic})|[\p{Cc}\p{Cf}\p{Zl}\p{Zp}\p{Co}\p{Cn}\u115F\u1160\u3164\uFFA0\u2800]/gu;
 
 /**
  * Apelido sem caracteres invisíveis nem espaços nas pontas, com pelo menos um visível;
  * null se ficar vazio ou longo demais. Evita apelido em branco ou que inverte o texto ao lado.
  */
 export function cleanNick(raw: string): string | null {
-  const nick = raw.normalize("NFC").replace(HIDDEN, "").replace(/\s+/g, " ").trim();
+  const nick = raw.normalize("NFC").replace(HIDDEN, (_, flag?: string, zwj?: string) => flag ?? zwj ?? "").replace(/\s+/g, " ").trim();
   return nick.length >= 1 && nick.length <= MAX_NICK && VISIBLE.test(nick) ? nick : null;
 }
 

@@ -116,6 +116,13 @@ describe("hub — proteção", () => {
     ok.ws.close();
   });
 
+  it("X-Forwarded-For malformado não derruba o processo", async () => {
+    await startHub({ trustProxy: true });
+    const c = await testClient(url, { headers: { "X-Forwarded-For": "1:2:3:4:5:6:7:8::1" } });
+    c.send({ t: "join", code: null, nick: "Ana", token: null });
+    await c.next("room");
+  });
+
   it("limita conexões simultâneas por IP", async () => {
     await startHub({ maxConnsPerIp: 2 });
     const a = await testClient(url);

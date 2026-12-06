@@ -51,5 +51,9 @@ describe("protocolo", () => {
     expect(cleanNick("\u3164\u3164")).toBeNull(); // letras que se desenham em branco
     expect(cleanNick("\u2800")).toBeNull();
     expect(cleanNick("A\u115Fna")).toBe("Ana");
+    expect(cleanNick("Ana\u{E0020}\u{E0041}")).toBe("Ana"); // tags fora de bandeira
+    expect(cleanNick("A\u200Dna")).toBe("Ana"); // ZWJ fora de emoji
+    expect(cleanNick("👨\u200D👩\u200D👧")).toBe("👨\u200D👩\u200D👧"); // família continua
+    expect(cleanNick("❤\uFE0F\u200D🔥")).toBe("❤\uFE0F\u200D🔥"); // com seletor de variação
   });
 });

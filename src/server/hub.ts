@@ -21,7 +21,11 @@ export type HubLimits = {
   maxConnsPerIp: number;
   /** Salas que um IP pode criar por minuto. */
   roomsPerIpPerMin: number;
-  /** Salas abertas ao mesmo tempo criadas pelo mesmo IP: poucos IPs não lotam o teto global. */
+  /**
+   * Salas abertas ao mesmo tempo criadas pelo mesmo IP: poucos IPs não lotam o teto global.
+   * Conta enquanto a sala existir (inclusive o minuto vazia antes de sumir), mesmo que o
+   * criador já tenha saído. Um NAT grande (escola, escritório) pode bater nisso.
+   */
   roomsPerIp: number;
   /** Códigos errados por IP por minuto: torna inviável varrer os códigos atrás de salas. */
   failedJoinsPerIpPerMin: number;
@@ -230,16 +234,22 @@ export function createHub(deps: Omit<RoomDeps, "newId">, limits: Partial<HubLimi
     rooms,
     handleUpgrade(req: IncomingMessage, socket: Duplex, head: Buffer) {
       socket.on("error", () => socket.destroy());
-      const ip = clientIp(req, L.trustProxy);
-      if (!originAllowed(req.headers.origin, req.headers.host, L.allowedOrigins)) {
-        log("rejected", { ip, why: "origin", origin: req.headers.origin });
-        return reject(socket, 403, "Forbidden");
+      // nada do que o cliente manda no upgrade pode virar exceção solta (derrubaria o processo)
+      try {
+        const ip = clientIp(req, L.trustProxy);
+        if (!originAllowed(req.headers.origin, req.headers.host, L.allowedOrigins)) {
+          log("rejected", { ip, why: "origin", origin: req.headers.origin });
+          return reject(socket, 403, "Forbidden");
+        }
+        if ((connsByIp.get(ip) ?? 0) >= L.maxConnsPerIp) {
+          log("rejected", { ip, why: "conns_per_ip" });
+          return reject(socket, 429, "Too Many Requests");
+        }
+        wss.handleUpgrade(req, socket, head, (ws) => wss.emit("connection", ws, ip));
+      } catch (err) {
+        log("upgrade_failed", { err: String(err) });
+        socket.destroy();
       }
-      if ((connsByIp.get(ip) ?? 0) >= L.maxConnsPerIp) {
-        log("rejected", { ip, why: "conns_per_ip" });
-        return reject(socket, 429, "Too Many Requests");
-      }
-      wss.handleUpgrade(req, socket, head, (ws) => wss.emit("connection", ws, ip));
     },
     stats: () => ({ rooms: rooms.size, sockets: wss.clients.size, ips: connsByIp.size }),
     close() {
