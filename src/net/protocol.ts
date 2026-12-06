@@ -3,11 +3,26 @@ import type { Change } from "./timeline";
 /** `busy`: servidor no teto de salas ou limite de tentativas do IP; tente de novo em um minuto. */
 export type ErrorCode = "not_found" | "full" | "not_host" | "bad_state" | "busy";
 
-export type MemberView = { id: string; nick: string; cowboy: number; host: boolean; online: boolean; playing: boolean };
-export type RoomView = { code: string; state: "lobby" | "playing" | "paused"; slug: string | null; members: MemberView[] };
+export type MemberView = { 
+  id: string; 
+  nick: string; 
+  cowboy: number; 
+  host: boolean; 
+  online: boolean; 
+  playing: boolean;
+  badge?: boolean;
+  cosmetics?: { hat?: string; color?: string; trail?: boolean };
+};
+export type RoomView = { 
+  code: string; 
+  state: "lobby" | "playing" | "paused"; 
+  slug: string | null; 
+  members: MemberView[];
+  customName?: string;
+};
 
 export type ClientMsg =
-  | { t: "join"; code: string | null; nick: string; token: string | null }
+  | { t: "join"; code: string | null; nick: string; token: string | null; entitlement?: string; customName?: string }
   | { t: "cowboy"; dir: 1 | -1 }
   | { t: "pick"; slug: string }
   | { t: "start" }
@@ -74,9 +89,10 @@ export function parseClientMsg(raw: string): ClientMsg | null {
     case "join": {
       const code = o.code === null ? null : typeof o.code === "string" && CODE_RE.test(o.code) ? o.code : undefined;
       const token = o.token === null ? null : typeof o.token === "string" && o.token.length <= 64 ? o.token : undefined;
+      const entitlement = typeof o.entitlement === "string" && o.entitlement.length <= 512 ? o.entitlement : undefined;
       const nick = typeof o.nick === "string" ? cleanNick(o.nick) : null;
       if (code === undefined || token === undefined || nick === null) return null;
-      return { t: "join", code, nick, token };
+      return { t: "join", code, nick, token, entitlement };
     }
     case "cowboy":
       return o.dir === 1 || o.dir === -1 ? { t: "cowboy", dir: o.dir } : null;

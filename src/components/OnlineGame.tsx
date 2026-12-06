@@ -7,7 +7,7 @@ import { parseLevel } from "@/game/engine/level";
 import type { World } from "@/game/engine/world";
 import { createKeyboard, readSoloInput } from "@/game/input";
 import { LEVELS } from "@/game/levels";
-import { PLAYER_COLORS, render } from "@/game/render";
+import { PLAYER_COLORS, render, type PlayerCosmetics } from "@/game/render";
 import { encodeInput } from "@/net/bits";
 import { createClock, STEP_MS } from "@/net/clock";
 import type { ClientMsg, ServerMsg } from "@/net/protocol";
@@ -22,6 +22,7 @@ type Props = {
   you: string;
   isHost: boolean;
   nicks: Record<string, string>;
+  cosmetics: PlayerCosmetics[];
   send: (msg: ClientMsg) => void;
   subscribe: (listener: (msg: ServerMsg) => void) => () => void;
 };
@@ -35,7 +36,7 @@ declare global {
 const formatTime = (ms: number) => `${(ms / 1000).toFixed(2)} s`;
 
 /** Partida online: aplica o próprio input na hora, prevê os outros e corrige com o servidor. */
-export default function OnlineGame({ start, you, isHost, nicks, send, subscribe }: Props) {
+export default function OnlineGame({ start, you, isHost, nicks, cosmetics, send, subscribe }: Props) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const [hud, setHud] = useState({ elapsed: 0, resets: 0, countdown: 0 });
   const [paused, setPaused] = useState<string[] | null>(null);
@@ -133,7 +134,7 @@ export default function OnlineGame({ start, you, isHost, nicks, send, subscribe 
       const { world, events } = tl.predict(frame);
       window.__sunsetPark = { world };
       for (const e of events) audio.play(e);
-      render(ctx, world, looks);
+      render(ctx, world, looks, cosmetics);
       if (now - hudAt > 200) {
         hudAt = now;
         const startsIn = clock.ready() ? (tl.frame() - clock.serverFrame(now)) * STEP_MS : 0;
@@ -152,7 +153,7 @@ export default function OnlineGame({ start, you, isHost, nicks, send, subscribe 
       document.removeEventListener("visibilitychange", onVisibility);
       delete window.__sunsetPark;
     };
-  }, [start, you, isHost, send, subscribe]);
+  }, [start, you, isHost, cosmetics, send, subscribe]);
 
   const toggleMute = () => {
     const audio = sharedAudio();

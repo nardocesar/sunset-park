@@ -87,6 +87,9 @@ function Connected({ code, nick }: { code: string; nick: string }) {
   const me = room.members.find((m) => m.id === you);
   if (start && room.state !== "lobby" && me?.playing) {
     const nicks = Object.fromEntries(room.members.map((m) => [m.id, m.nick]));
+    // Map member cosmetics to seat order for rendering
+    const cosmeticsMap = Object.fromEntries(room.members.map((m) => [m.id, m.cosmetics]));
+    const cosmetics = start.seats.map((s) => cosmeticsMap[s.id] || {});
     return (
       <OnlineGame
         key={start.slug + start.seats.map((s) => s.id).join()}
@@ -94,6 +97,7 @@ function Connected({ code, nick }: { code: string; nick: string }) {
         you={you}
         isHost={me.host}
         nicks={nicks}
+        cosmetics={cosmetics}
         send={send}
         subscribe={subscribe}
       />

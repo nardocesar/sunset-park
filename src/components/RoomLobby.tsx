@@ -35,7 +35,12 @@ export default function RoomLobby({ room, you, send }: Props) {
   return (
     <main className="flex min-h-screen flex-col items-center gap-6 bg-dusk bg-[linear-gradient(to_bottom,#2b1846,#1d1118_420px)] p-6 text-sand">
       <header className="flex w-full max-w-4xl flex-wrap items-end justify-between gap-3">
-        <h1 className="font-western text-4xl text-gold">Room {room.code}</h1>
+        <div>
+          <h1 className="font-western text-4xl text-gold">
+            {room.customName ? room.customName : `Room ${room.code}`}
+          </h1>
+          {room.customName && <p className="text-sm text-dust">Code: {room.code}</p>}
+        </div>
         <button type="button" onClick={copy} className="rounded border-2 border-gold px-3 py-1 text-sm text-gold">
           {copied ? "Link copied!" : "Copy invite link"}
         </button>
@@ -117,7 +122,7 @@ export default function RoomLobby({ room, you, send }: Props) {
 function MemberCard({ index, member, mine, send }: { index: number; member?: MemberView; mine: boolean; send: Props["send"] }) {
   if (!member)
     return (
-      <li className="flex h-48 flex-col items-center justify-center rounded-lg border-2 border-dashed border-plank-edge bg-dusk/70 text-dust">
+      <li className="flex h-48 flex-col items-center justify-center rounded-lg border-2 border-dashed border-plank-edge bg-dusk/70 text-dust" aria-label={`Player ${index + 1} slot empty`}>
         <span className="font-western text-lg">P{index + 1}</span>
         <span className="text-xs">waiting</span>
       </li>
@@ -129,9 +134,10 @@ function MemberCard({ index, member, mine, send }: { index: number; member?: Mem
       className={`flex h-48 flex-col items-center justify-between rounded-lg border-4 bg-plank p-2 shadow-lg ${member.online ? "" : "opacity-50"}`}
       style={{ borderColor: color }}
     >
-      <span className="w-full truncate text-center font-semibold" style={{ color }}>
-        {member.nick}
-        {member.host && " ★"}
+      <span className="w-full truncate text-center font-semibold flex items-center justify-center gap-1" style={{ color }}>
+        <span>{member.nick}</span>
+        {member.host && <span>★</span>}
+        {member.badge && <span className="text-gold" title="Sunset Pass Supporter">⭐</span>}
       </span>
       <Portrait cowboy={member.cowboy} />
       <span className="flex w-full items-center justify-between font-western text-base">

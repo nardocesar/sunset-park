@@ -5,6 +5,8 @@ import { WebSocketServer, type WebSocket } from "ws";
 import { MAX_MSG, parseClientMsg, type ServerMsg } from "@/net/protocol";
 import { clientIp, createLimiter, originAllowed } from "./limits";
 import { log as defaultLog, type Log } from "./log";
+import { trackServerEvent } from "@/lib/analyticsServer";
+import { verifyEntitlementToken } from "@/lib/auth";
 import { createRoom, type Room, type RoomDeps } from "./room";
 
 const CODE_LETTERS = "ABCDEFGHJKLMNPQRSTUVWXYZ";
@@ -135,7 +137,21 @@ export function createHub(deps: Omit<RoomDeps, "newId">, limits: Partial<HubLimi
     }, L.heartbeatMs);
 
     const onJoin = (msg: Extract<ReturnType<typeof parseClientMsg>, { t: "join" }>, now: number) => {
+      // Sunset Pass: o token assinado diz o selo e os cosméticos do jogador
+      const verified = msg.entitlement ? verifyEntitlementToken(msg.entitlement) : null;
+      const entitlements = verified
+        ? {
+            badge: verified.badge,
+            cosmetics: {
+              hat: verified.cosmetics.find((c) => c.startsWith("hat_")),
+              color: verified.cosmetics.find((c) => c.startsWith("color_")),
+              trail: verified.cosmetics.includes("trail_dust"),
+            },
+          }
+        : undefined;
+
       let room = msg.code ? rooms.get(msg.code) : undefined;
+      const isNewRoom = !room;
       if (msg.code && !room) {
         if (!failedJoins.hit(ip, now)) {
           log("rate_limited", { ip, what: "failed_join" });
@@ -157,14 +173,18 @@ export function createHub(deps: Omit<RoomDeps, "newId">, limits: Partial<HubLimi
           send({ t: "error", code: "busy" });
           return ws.close(1000);
         }
-        room = createRoom(newCode(), { ...deps, newId: randomUUID }, now);
+        // nome de sala só com o Pass (sem ele, ignorado em silêncio)
+        const customName = verified && msg.customName ? msg.customName.trim().slice(0, 32) : undefined;
+        room = createRoom(newCode(), { ...deps, newId: randomUUID }, now, customName);
         rooms.set(room.code, room);
         sockets.set(room, new Set());
         creatorOf.set(room, ip);
         bump(roomsByIp, ip, 1);
         log("room_created", { room: room.code, ip, rooms: rooms.size });
+        trackServerEvent("room_created", { code: room.code, hasCustomName: !!customName });
       }
-      const res = room.join(msg.nick, msg.token, send, now);
+      const res = room.join(msg.nick, msg.token, send, now, entitlements);
+      if (res.ok && !isNewRoom) trackServerEvent("room_joined", { code: room.code });
       if (!res.ok) {
         send({ t: "error", code: res.code });
         return ws.close(1000);

@@ -19,9 +19,72 @@ const rye = Rye({
   subsets: ["latin"],
 });
 
+const siteUrl = process.env.SITE_URL || "http://localhost:3000";
+
 export const metadata: Metadata = {
-  title: "Sunset Park",
-  description: "A Wild West co-op platformer in the browser for 2 to 8 players.",
+  title: {
+    default: "Sunset Park - Jogo Cooperativo Online",
+    template: "%s | Sunset Park",
+  },
+  description:
+    "Jogo de plataforma cooperativo online para 2 a 8 jogadores. Trabalhem juntos para resolver puzzles no Velho Oeste. Gratuito no navegador! / Online co-op puzzle platformer for 2 to 8 players.",
+  keywords: [
+    "jogo cooperativo online",
+    "co-op game",
+    "puzzle platformer",
+    "jogo navegador",
+    "browser game",
+    "multiplayer online",
+    "faroeste",
+    "Wild West",
+  ],
+  authors: [{ name: "CODEVERSE" }],
+  creator: "CODEVERSE",
+  publisher: "CODEVERSE",
+  metadataBase: new URL(siteUrl),
+  alternates: {
+    canonical: "/",
+  },
+  openGraph: {
+    type: "website",
+    locale: "pt_BR",
+    alternateLocale: ["en_US"],
+    url: siteUrl,
+    title: "Sunset Park - Jogo Cooperativo Online",
+    description:
+      "Jogo de plataforma cooperativo online para 2 a 8 jogadores. Trabalhem juntos para resolver puzzles no Velho Oeste!",
+    siteName: "Sunset Park",
+    images: [
+      {
+        url: "/opengraph-image",
+        width: 1200,
+        height: 630,
+        alt: "Sunset Park - Online co-op puzzle platformer",
+      },
+    ],
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "Sunset Park - Jogo Cooperativo Online",
+    description: "Jogo de plataforma cooperativo para 2 a 8 jogadores. Trabalhem juntos no Velho Oeste!",
+    images: ["/opengraph-image"],
+  },
+  robots: {
+    index: true,
+    follow: true,
+    googleBot: {
+      index: true,
+      follow: true,
+      "max-video-preview": -1,
+      "max-image-preview": "large",
+      "max-snippet": -1,
+    },
+  },
+  icons: {
+    icon: "/favicon.ico",
+    apple: "/apple-icon",
+  },
+  manifest: "/manifest.json",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
@@ -29,7 +92,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
     // suppressHydrationWarning: extensões do navegador (modo leitura, temas) alteram <html>/<body>
     // antes da hidratação; só vale para atributos destes dois elementos, não para os filhos.
     <html
-      lang="en"
+      lang="pt-BR"
       className={`${geistSans.variable} ${geistMono.variable} ${rye.variable} h-full antialiased`}
       suppressHydrationWarning
     >
