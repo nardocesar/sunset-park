@@ -174,8 +174,8 @@ export function createHub(deps: Omit<RoomDeps, "newId">, limits: Partial<HubLimi
           }
         : undefined;
       if (!room) {
-        // nome de sala só com o Pass (sem ele, ignorado em silêncio)
-        const customName = verified && msg.customName ? msg.customName.trim().slice(0, 32) : undefined;
+        // nome de sala só com o Pass pago (sem ele, ignorado em silêncio); o parser já limpou o texto
+        const customName = verified?.pass ? msg.customName : undefined;
         room = createRoom(newCode(), { ...deps, newId: randomUUID }, now, customName);
         rooms.set(room.code, room);
         sockets.set(room, new Set());

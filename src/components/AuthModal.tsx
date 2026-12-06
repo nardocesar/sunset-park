@@ -30,7 +30,8 @@ export default function AuthModal({ isOpen, onClose, locale }: AuthModalProps) {
       });
 
       if (!response.ok) {
-        throw new Error("Failed to send magic link");
+        const key = response.status === 429 ? "auth.tooMany" : response.status === 503 ? "auth.unavailable" : "auth.failed";
+        throw new Error(t(key, locale));
       }
 
       setIsSent(true);

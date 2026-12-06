@@ -60,6 +60,9 @@ export const translations = {
     "auth.checkEmail": "Verifique seu email!",
     "auth.linkSent": "Enviamos um link de acesso para o seu email. Clique nele para entrar.",
     "auth.signOut": "Sair",
+    "auth.tooMany": "Muitos pedidos. Tente de novo em alguns minutos.",
+    "auth.unavailable": "O login está fora do ar no momento.",
+    "auth.failed": "Não foi possível enviar o link.",
 
     // Legal footer
     "footer.company": "CODEVERSE SERVICOS DE TECNOLOGIA ME LTDA",
@@ -130,6 +133,9 @@ export const translations = {
     "auth.checkEmail": "Check your email!",
     "auth.linkSent": "We sent a sign-in link to your email. Click it to sign in.",
     "auth.signOut": "Sign Out",
+    "auth.tooMany": "Too many requests. Try again in a few minutes.",
+    "auth.unavailable": "Sign-in is unavailable right now.",
+    "auth.failed": "Could not send the sign-in link.",
 
     // Legal footer
     "footer.company": "CODEVERSE SERVICOS DE TECNOLOGIA ME LTDA",

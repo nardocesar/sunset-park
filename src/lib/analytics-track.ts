@@ -39,6 +39,18 @@ function isBot(userAgent: string | null): boolean {
   return botPatterns.some((pattern) => ua.includes(pattern));
 }
 
+const MAX_PATH = 512;
+const MAX_FIELD = 128;
+
+function hostOf(referrer: string | null): string | null {
+  if (!referrer) return null;
+  try {
+    return new URL(referrer).hostname || null;
+  } catch {
+    return null;
+  }
+}
+
 export interface TrackPageviewParams {
   path: string;
   referrer: string | null;
@@ -57,18 +69,19 @@ export async function trackPageview(params: TrackPageviewParams): Promise<void> 
     return;
   }
 
-  const referrerHost = referrer ? new URL(referrer).hostname : null;
+  const referrerHost = hostOf(referrer);
   const deviceType = getDeviceType(userAgent);
   const date = new Date().toISOString().split("T")[0];
   const visitorHash = getVisitorHash(ip, userAgent, date);
 
+  // cada campo vem de URL ou cabeçalho controlados pelo visitante: cortados antes do banco
   await db.insert(pageviews).values({
-    path,
-    referrerHost,
-    utmSource,
-    utmMedium,
-    utmCampaign,
-    country,
+    path: path.slice(0, MAX_PATH),
+    referrerHost: referrerHost?.slice(0, MAX_FIELD) ?? null,
+    utmSource: utmSource?.slice(0, MAX_FIELD) ?? null,
+    utmMedium: utmMedium?.slice(0, MAX_FIELD) ?? null,
+    utmCampaign: utmCampaign?.slice(0, MAX_FIELD) ?? null,
+    country: country?.slice(0, 8) ?? null,
     deviceType,
     visitorHash,
   });

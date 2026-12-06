@@ -62,14 +62,19 @@ export const purchases = pgTable("purchases", {
 });
 
 // Player cosmetics ownership (Sunset Pass grants these)
-export const playerCosmetics = pgTable("player_cosmetics", {
-  id: uuid("id").primaryKey().defaultRandom(),
-  playerId: uuid("player_id")
-    .notNull()
-    .references(() => players.id),
-  cosmeticId: text("cosmetic_id").notNull(), // e.g., 'hat_sheriff', 'trail_gold'
-  grantedAt: timestamp("granted_at").notNull().defaultNow(),
-});
+export const playerCosmetics = pgTable(
+  "player_cosmetics",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    playerId: uuid("player_id")
+      .notNull()
+      .references(() => players.id),
+    cosmeticId: text("cosmetic_id").notNull(), // e.g., 'hat_sheriff', 'trail_gold'
+    grantedAt: timestamp("granted_at").notNull().defaultNow(),
+  },
+  // cada cosmético uma vez por jogador: webhook repetido não duplica a posse
+  (t) => [uniqueIndex("player_cosmetics_player_cosmetic_idx").on(t.playerId, t.cosmeticId)],
+);
 
 // Player equipped cosmetics (for rendering)
 export const playerEquipped = pgTable("player_equipped", {

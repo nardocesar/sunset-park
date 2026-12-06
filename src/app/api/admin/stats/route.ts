@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { sql, gte, and, isNotNull } from "drizzle-orm";
 import { db } from "@/db";
 import { analyticsEvents, pageviews } from "@/db/schema";
+import { safeEqual } from "@/lib/requestGuard";
 
 function authorize(request: NextRequest): { authorized: boolean; configured: boolean } {
   const adminToken = process.env.ADMIN_STATS_TOKEN;
@@ -9,11 +10,11 @@ function authorize(request: NextRequest): { authorized: boolean; configured: boo
     return { authorized: false, configured: false };
   }
 
-  // Check header or query param
-  const headerToken = request.headers.get("authorization")?.replace("Bearer ", "");
-  const queryToken = request.nextUrl.searchParams.get("token");
+  // Só pelo cabeçalho: token na URL fica em log de proxy e no histórico do navegador
+  const header = request.headers.get("authorization");
+  const headerToken = header?.startsWith("Bearer ") ? header.slice(7) : null;
 
-  const authorized = headerToken === adminToken || queryToken === adminToken;
+  const authorized = safeEqual(headerToken, adminToken);
   return { authorized, configured: true };
 }
 

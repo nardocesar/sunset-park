@@ -1,6 +1,9 @@
 import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
 import { trackPageview } from "@/lib/analytics-track";
+import { ipLimiter, requestIp } from "@/lib/requestGuard";
+
+const perIp = ipLimiter(60_000, 30);
 
 function shouldTrackPageview(request: NextRequest): boolean {
   // Skip HEAD requests
@@ -42,9 +45,10 @@ function shouldTrackPageview(request: NextRequest): boolean {
 }
 
 export async function proxy(request: NextRequest) {
-  if (shouldTrackPageview(request)) {
+  // cada GET de página grava uma linha: um IP martelando o site não enche a tabela
+  if (shouldTrackPageview(request) && perIp(request.headers)) {
     const userAgent = request.headers.get("user-agent");
-    const ip = request.headers.get("x-forwarded-for")?.split(",")[0] || request.headers.get("x-real-ip");
+    const ip = requestIp(request.headers);
     const country = request.headers.get("cf-ipcountry") || request.headers.get("x-vercel-ip-country") || null;
 
     trackPageview({

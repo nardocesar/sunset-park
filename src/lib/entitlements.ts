@@ -1,0 +1,115 @@
+import { and, eq, inArray, sql, type SQL } from "drizzle-orm";
+import { db } from "@/db";
+import { playerCosmetics, playerEquipped, purchases } from "@/db/schema";
+import { SUNSET_PASS_PRODUCT_ID } from "@/lib/payments";
+
+/** O que o Sunset Pass dá; reembolso ou contestação tira tudo de volta. */
+export const SUNSET_PASS_COSMETICS = [
+  "hat_sheriff",
+  "hat_bandana",
+  "hat_cowboy",
+  "color_gold",
+  "color_silver",
+  "trail_dust",
+] as const;
+
+const PASS = new Set<string>(SUNSET_PASS_COSMETICS);
+
+type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0];
+type Purchase = typeof purchases.$inferSelect;
+
+/** Tem alguma compra do Pass paga. */
+export async function hasSunsetPass(playerId: string, q: Tx | typeof db = db): Promise<boolean> {
+  const rows = await q
+    .select({ id: purchases.id })
+    .from(purchases)
+    .where(and(eq(purchases.playerId, playerId), eq(purchases.product, SUNSET_PASS_PRODUCT_ID), eq(purchases.status, "paid")))
+    .limit(1);
+  return rows.length > 0;
+}
+
+/** Concessão e revogação do mesmo jogador uma de cada vez (até o fim da transação). */
+async function lockPlayer(tx: Tx, playerId: string) {
+  await tx.execute(sql`select pg_advisory_xact_lock(hashtext(${playerId}))`);
+}
+
+async function grant(tx: Tx, playerId: string) {
+  await tx
+    .insert(playerCosmetics)
+    .values(SUNSET_PASS_COSMETICS.map((cosmeticId) => ({ playerId, cosmeticId })))
+    .onConflictDoNothing();
+  await tx
+    .insert(playerEquipped)
+    .values({ playerId, hat: "hat_sheriff", trail: null, badge: true })
+    .onConflictDoUpdate({ target: playerEquipped.playerId, set: { badge: true } });
+}
+
+async function revoke(tx: Tx, playerId: string) {
+  await tx
+    .delete(playerCosmetics)
+    .where(and(eq(playerCosmetics.playerId, playerId), inArray(playerCosmetics.cosmeticId, [...SUNSET_PASS_COSMETICS])));
+  const [equipped] = await tx.select().from(playerEquipped).where(eq(playerEquipped.playerId, playerId)).limit(1);
+  if (equipped) {
+    await tx
+      .update(playerEquipped)
+      .set({
+        badge: false,
+        hat: equipped.hat && PASS.has(equipped.hat) ? null : equipped.hat,
+        trail: equipped.trail && PASS.has(equipped.trail) ? null : equipped.trail,
+      })
+      .where(eq(playerEquipped.playerId, playerId));
+  }
+}
+
+/**
+ * Marca como paga a compra de `match` que está em `from` e concede o Pass, tudo numa
+ * transação: se a concessão falhar, o status volta e a reentrega do webhook tenta de novo.
+ * Entrega repetida ou simultânea não acha a compra em `from` e não faz nada.
+ */
+export async function payPurchase(
+  match: SQL,
+  set: Partial<typeof purchases.$inferInsert>,
+  from: "pending" | "disputed" = "pending",
+): Promise<Purchase | undefined> {
+  return db.transaction(async (tx) => {
+    const [p] = await tx
+      .update(purchases)
+      .set({ ...set, status: "paid" })
+      .where(and(match, eq(purchases.status, from)))
+      .returning();
+    if (p?.product === SUNSET_PASS_PRODUCT_ID) {
+      await lockPlayer(tx, p.playerId);
+      await grant(tx, p.playerId);
+    }
+    return p;
+  });
+}
+
+/**
+ * Reembolso ou contestação: marca a compra paga de `match` e tira o Pass de quem não
+ * tem outra compra paga, na mesma transação.
+ */
+export async function undoPurchase(
+  match: SQL,
+  status: "refunded" | "disputed",
+  rawEvent: unknown,
+): Promise<{ purchase: Purchase; revoked: boolean }[]> {
+  return db.transaction(async (tx) => {
+    const undone = await tx
+      .update(purchases)
+      .set({ status, rawEvent })
+      .where(and(match, eq(purchases.status, "paid")))
+      .returning();
+    const out = [];
+    for (const purchase of undone) {
+      let revoked = false;
+      if (purchase.product === SUNSET_PASS_PRODUCT_ID) {
+        await lockPlayer(tx, purchase.playerId);
+        revoked = !(await hasSunsetPass(purchase.playerId, tx));
+        if (revoked) await revoke(tx, purchase.playerId);
+      }
+      out.push({ purchase, revoked });
+    }
+    return out;
+  });
+}

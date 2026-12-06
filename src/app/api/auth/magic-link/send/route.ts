@@ -2,40 +2,60 @@ import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/db";
 import { players, magicLinks } from "@/db/schema";
 import { eq } from "drizzle-orm";
-import { generateMagicLinkToken, getMagicLinkExpiry } from "@/lib/auth";
-import { sendMagicLink } from "@/lib/email";
+import { authConfigured, generateMagicLinkToken, getMagicLinkExpiry, hashMagicLinkToken } from "@/lib/auth";
+import { inboxKey, sendMagicLink } from "@/lib/email";
+import { ipLimiter, keyLimiter } from "@/lib/requestGuard";
+
+const MAX_EMAIL = 254;
+const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+/** Sem limite, qualquer um usaria o site para encher a caixa de alguém (e a conta do Resend). */
+const perIp = ipLimiter(10 * 60_000, 5);
+const perEmail = keyLimiter(15 * 60_000, 3);
+/** Teto do site inteiro: protege a cota do Resend mesmo de quem tem muitos IPs. */
+const siteWide = keyLimiter(10 * 60_000, 60);
+
 
 export async function POST(req: NextRequest) {
-  const body = await req.json();
-  const { email } = body;
+  if (!authConfigured()) {
+    return NextResponse.json({ error: "Sign in is unavailable" }, { status: 503 });
+  }
 
-  if (!email || typeof email !== "string" || !email.includes("@")) {
+  const body = await req.json().catch(() => null);
+  const email = body?.email;
+
+  if (typeof email !== "string" || email.length > MAX_EMAIL || !EMAIL_RE.test(email.trim())) {
     return NextResponse.json({ error: "Invalid email" }, { status: 400 });
   }
 
   const normalizedEmail = email.toLowerCase().trim();
 
+  const limited = !perIp(req.headers) ? "ip" : !perEmail(inboxKey(normalizedEmail)) ? "inbox" : !siteWide("all") ? "sitewide" : null;
+  if (limited) {
+    // o teto do site inteiro trava login de todo mundo: precisa aparecer no log
+    if (limited === "sitewide") console.warn(JSON.stringify({ event: "rate_limited", what: "magic_link_sitewide" }));
+    return NextResponse.json({ error: "Too many requests, try again in a few minutes" }, { status: 429 });
+  }
+
   // Find or create player
   let [player] = await db.select().from(players).where(eq(players.email, normalizedEmail)).limit(1);
 
   if (!player) {
-    // Create new player
     [player] = await db
       .insert(players)
-      .values({
-        email: normalizedEmail,
-      })
+      .values({ email: normalizedEmail })
+      .onConflictDoNothing()
       .returning();
+    // corrida com outro pedido para o mesmo email: o outro criou
+    player ??= (await db.select().from(players).where(eq(players.email, normalizedEmail)).limit(1))[0];
   }
 
-  // Generate magic link token
+  // Generate magic link token (only the hash goes to the DB)
   const token = generateMagicLinkToken();
   const expiresAt = getMagicLinkExpiry();
 
-  // Store magic link
   await db.insert(magicLinks).values({
     playerId: player.id,
-    token,
+    token: hashMagicLinkToken(token),
     expiresAt,
   });
 

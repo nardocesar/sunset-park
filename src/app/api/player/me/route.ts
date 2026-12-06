@@ -1,8 +1,9 @@
 import { NextRequest, NextResponse } from "next/server";
 import { verifySessionToken, createEntitlementToken } from "@/lib/auth";
 import { db } from "@/db";
-import { players, playerCosmetics, playerEquipped, purchases } from "@/db/schema";
-import { eq, and } from "drizzle-orm";
+import { players, playerCosmetics, playerEquipped } from "@/db/schema";
+import { eq } from "drizzle-orm";
+import { hasSunsetPass } from "@/lib/entitlements";
 
 export async function GET(req: NextRequest) {
   const sessionCookie = req.cookies.get("session");
@@ -34,16 +35,14 @@ export async function GET(req: NextRequest) {
   const [equipped] = await db.select().from(playerEquipped).where(eq(playerEquipped.playerId, player.id)).limit(1);
 
   // Check if player has Sunset Pass
-  const hasSunsetPass = await db
-    .select()
-    .from(purchases)
-    .where(and(eq(purchases.playerId, player.id), eq(purchases.product, "sunset_pass"), eq(purchases.status, "paid")))
-    .limit(1);
+  const pass = await hasSunsetPass(player.id);
 
   const cosmeticIds = ownedCosmetics.map((c) => c.cosmeticId);
+  // o selo é do Pass: sem compra paga não aparece, mesmo que tenha ficado marcado
+  const badge = pass && (equipped?.badge ?? false);
 
   // Create entitlement token for WebSocket
-  const entitlementToken = createEntitlementToken(player.id, cosmeticIds, equipped?.badge ?? false);
+  const entitlementToken = createEntitlementToken(player.id, cosmeticIds, badge, pass);
 
   return NextResponse.json({
     authenticated: true,
@@ -51,12 +50,12 @@ export async function GET(req: NextRequest) {
       id: player.id,
       email: player.email,
     },
-    hasSunsetPass: hasSunsetPass.length > 0,
+    hasSunsetPass: pass,
     cosmetics: cosmeticIds,
     equipped: {
       hat: equipped?.hat ?? null,
       trail: equipped?.trail ?? null,
-      badge: equipped?.badge ?? false,
+      badge,
     },
     entitlementToken,
   });

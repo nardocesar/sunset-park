@@ -1,19 +1,28 @@
 import { NextRequest, NextResponse } from "next/server";
-import { trackEvent } from "@/lib/analytics";
+import { cleanMetadata, trackEvent } from "@/lib/analytics";
+import { ipLimiter } from "@/lib/requestGuard";
 
-const ALLOWED_EVENTS = [
-  "room_created",
-  "room_joined",
-  "level_started",
-  "level_cleared",
-  "pass_clicked",
-  "checkout_started",
-];
+/**
+ * Só o que só o navegador sabe. Salas, fases, checkout e pagamento são registrados pelo
+ * servidor; aceitá-los daqui deixaria forjar o funil.
+ */
+const ALLOWED_EVENTS = ["pass_clicked"];
+const MAX_BODY = 2048;
+/** Endpoint público que grava no banco: sem teto, um script enche a tabela. */
+const perIp = ipLimiter(60_000, 30);
 
 export async function POST(request: NextRequest) {
+  if (!perIp(request.headers)) {
+    return NextResponse.json({ error: "Too many requests" }, { status: 429 });
+  }
+
   try {
-    const body = await request.json();
-    const { event, metadata } = body;
+    const text = await request.text();
+    if (text.length > MAX_BODY) {
+      return NextResponse.json({ error: "Payload too large" }, { status: 413 });
+    }
+    const body = JSON.parse(text);
+    const event = body?.event;
 
     if (!event || typeof event !== "string") {
       return NextResponse.json({ error: "Missing or invalid event name" }, { status: 400 });
@@ -24,10 +33,13 @@ export async function POST(request: NextRequest) {
     }
 
     // Track the event
-    await trackEvent(event, request, metadata);
+    await trackEvent(event, request, cleanMetadata(body.metadata));
 
     return NextResponse.json({ success: true }, { status: 200 });
   } catch (error) {
+    if (error instanceof SyntaxError) {
+      return NextResponse.json({ error: "Invalid JSON" }, { status: 400 });
+    }
     console.error("Analytics track error:", error);
     return NextResponse.json({ error: "Internal server error" }, { status: 500 });
   }
