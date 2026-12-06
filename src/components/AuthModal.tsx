@@ -30,7 +30,9 @@ export default function AuthModal({ isOpen, onClose, locale }: AuthModalProps) {
       });
 
       if (!response.ok) {
-        throw new Error("Failed to send magic link");
+        // 429 (muitos pedidos) e 503 (login fora do ar) trazem a explicação no corpo
+        const data = await response.json().catch(() => null);
+        throw new Error(typeof data?.error === "string" ? data.error : "Failed to send magic link");
       }
 
       setIsSent(true);

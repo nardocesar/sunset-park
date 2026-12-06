@@ -106,7 +106,7 @@ describe("Authentication", () => {
     it("sem JWT_SECRET próprio e longo o login fica desligado, nunca com segredo conhecido", () => {
       const forged = jwt.sign({ playerId: "p1", email: "a@b.c" }, DEV_SECRET, { audience: "session" });
       vi.stubEnv("NODE_ENV", "production");
-      for (const bad of ["", DEV_SECRET, "curto"]) {
+      for (const bad of ["", DEV_SECRET, "change-this-in-production-to-a-long-random-string", "curto"]) {
         vi.stubEnv("JWT_SECRET", bad);
         expect(authConfigured()).toBe(false);
         expect(verifySessionToken(forged)).toBeNull();

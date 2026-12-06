@@ -2,6 +2,8 @@ import jwt from "jsonwebtoken";
 import { createHash, randomBytes } from "crypto";
 
 const DEV_SECRET = "dev-secret-change-in-production";
+/** Valores que já estiveram no repositório público: nunca valem em produção. */
+const KNOWN_SECRETS = new Set([DEV_SECRET, "change-this-in-production-to-a-long-random-string"]);
 const MIN_SECRET_LENGTH = 32;
 const MAGIC_LINK_EXPIRY_HOURS = 1;
 const SESSION_EXPIRY_DAYS = 30;
@@ -31,7 +33,7 @@ export interface EntitlementToken {
 function secret(env: NodeJS.ProcessEnv = process.env): string | null {
   const s = env.JWT_SECRET;
   if (env.NODE_ENV !== "production") return s || DEV_SECRET;
-  return s && s !== DEV_SECRET && s.length >= MIN_SECRET_LENGTH ? s : null;
+  return s && !KNOWN_SECRETS.has(s) && s.length >= MIN_SECRET_LENGTH ? s : null;
 }
 
 export function authConfigured(env: NodeJS.ProcessEnv = process.env): boolean {

@@ -3,10 +3,10 @@ import { cleanMetadata, trackEvent } from "@/lib/analytics";
 import { ipLimiter } from "@/lib/requestGuard";
 
 /**
- * Só o que o navegador pode relatar. room_created, room_joined, checkout_started e
- * pass_paid são registrados pelo servidor; aceitá-los daqui deixaria forjar o funil.
+ * Só o que só o navegador sabe. Salas, fases, checkout e pagamento são registrados pelo
+ * servidor; aceitá-los daqui deixaria forjar o funil.
  */
-const ALLOWED_EVENTS = ["pass_clicked", "level_started", "level_cleared"];
+const ALLOWED_EVENTS = ["pass_clicked"];
 const MAX_BODY = 2048;
 /** Endpoint público que grava no banco: sem teto, um script enche a tabela. */
 const perIp = ipLimiter(60_000, 30);

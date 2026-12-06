@@ -106,3 +106,14 @@ Sunset Park - playsunsetpark.com
     html,
   });
 }
+
+/**
+ * Caixa de entrada que recebe o email: `ana+1@` e `ana+2@` chegam no mesmo lugar, e no
+ * Gmail os pontos não contam. Só para o limite; o cadastro usa o endereço digitado.
+ */
+export function inboxKey(email: string): string {
+  const [local, domain] = [email.slice(0, email.lastIndexOf("@")), email.slice(email.lastIndexOf("@") + 1)];
+  let user = local.split("+")[0];
+  if (domain === "gmail.com" || domain === "googlemail.com") user = user.replace(/\./g, "");
+  return `${user}@${domain === "googlemail.com" ? "gmail.com" : domain}`;
+}

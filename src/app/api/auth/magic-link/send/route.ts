@@ -3,7 +3,7 @@ import { db } from "@/db";
 import { players, magicLinks } from "@/db/schema";
 import { eq } from "drizzle-orm";
 import { authConfigured, generateMagicLinkToken, getMagicLinkExpiry, hashMagicLinkToken } from "@/lib/auth";
-import { sendMagicLink } from "@/lib/email";
+import { inboxKey, sendMagicLink } from "@/lib/email";
 import { ipLimiter, keyLimiter } from "@/lib/requestGuard";
 
 const MAX_EMAIL = 254;
@@ -11,6 +11,9 @@ const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 /** Sem limite, qualquer um usaria o site para encher a caixa de alguém (e a conta do Resend). */
 const perIp = ipLimiter(10 * 60_000, 5);
 const perEmail = keyLimiter(15 * 60_000, 3);
+/** Teto do site inteiro: protege a cota do Resend mesmo de quem tem muitos IPs. */
+const siteWide = keyLimiter(10 * 60_000, 60);
+
 
 export async function POST(req: NextRequest) {
   if (!authConfigured()) {
@@ -26,7 +29,7 @@ export async function POST(req: NextRequest) {
 
   const normalizedEmail = email.toLowerCase().trim();
 
-  if (!perIp(req.headers) || !perEmail(normalizedEmail)) {
+  if (!perIp(req.headers) || !perEmail(inboxKey(normalizedEmail)) || !siteWide("all")) {
     return NextResponse.json({ error: "Too many requests, try again in a few minutes" }, { status: 429 });
   }
 

@@ -48,7 +48,7 @@ Subscribe to these webhook events:
 - `checkout.session.async_payment_succeeded` - **Required**: For async payment methods (e.g., SEPA, ACH)
 - `checkout.session.async_payment_failed` - Recommended: For async payment failures
 - `charge.refunded` - Recommended: full refunds revoke the Sunset Pass
-- `charge.dispute.created` - Recommended: chargebacks revoke the Sunset Pass
+- `charge.dispute.created` / `charge.dispute.closed` - Recommended: chargebacks revoke the Sunset Pass; a won dispute restores it
 
 ### Test Mode Webhook (Local Development)
 
@@ -217,7 +217,7 @@ If Stripe environment variables are not set:
 2. **Register production webhook**:
    - Go to https://dashboard.stripe.com/webhooks
    - Add endpoint: `https://playsunsetpark.com/api/webhooks/stripe`
-   - Subscribe to events: `checkout.session.completed`, `checkout.session.async_payment_succeeded`, `checkout.session.async_payment_failed`, `charge.refunded`, `charge.dispute.created`
+   - Subscribe to events: `checkout.session.completed`, `checkout.session.async_payment_succeeded`, `checkout.session.async_payment_failed`, `charge.refunded`, `charge.dispute.created`, `charge.dispute.closed`
    - Copy the webhook signing secret to `STRIPE_WEBHOOK_SECRET`
 
 3. **Test in production**:
