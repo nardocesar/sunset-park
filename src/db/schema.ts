@@ -37,15 +37,19 @@ export const magicLinks = pgTable("magic_links", {
   createdAt: timestamp("created_at").notNull().defaultNow(),
 });
 
-// Purchases from Abacate Pay
+// Purchases from Abacate Pay and Stripe
 export const purchases = pgTable("purchases", {
   id: uuid("id").primaryKey().defaultRandom(),
   playerId: uuid("player_id")
     .notNull()
     .references(() => players.id),
   product: text("product").notNull(), // e.g., 'sunset_pass'
+  provider: text("provider").notNull().default("abacatepay"), // 'abacatepay' | 'stripe'
+  currency: text("currency").notNull().default("BRL"), // 'BRL' | 'USD'
   abacateCheckoutId: text("abacate_checkout_id"),
-  status: text("status").notNull(), // 'pending', 'paid', 'refunded', 'disputed'
+  stripeCheckoutId: text("stripe_checkout_id"),
+  stripePaymentIntentId: text("stripe_payment_intent_id"),
+  status: text("status").notNull(), // 'pending', 'paid', 'refunded', 'disputed', 'failed'
   amountCents: integer("amount_cents").notNull(),
   paidAt: timestamp("paid_at"),
   rawEvent: jsonb("raw_event"),

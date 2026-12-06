@@ -36,6 +36,7 @@ export const translations = {
     // Sunset Pass
     "pass.title": "Sunset Pass",
     "pass.price": "R$ 9,90",
+    "pass.priceUsd": "US$ 4,99",
     "pass.description":
       "Chapéus exclusivos, cores extras, distintivo de apoiador e salas privadas com nome personalizado",
     "pass.features.hats": "Chapéus exclusivos",
@@ -43,8 +44,14 @@ export const translations = {
     "pass.features.badge": "Distintivo de apoiador",
     "pass.features.privateRooms": "Salas privadas",
     "pass.buy": "Comprar via Pix",
+    "pass.buyCard": "Comprar com cartão",
+    "pass.paymentMethod": "Forma de pagamento",
+    "pass.paymentPix": "Pix (R$ 9,90)",
+    "pass.paymentCard": "Cartão internacional (US$ 4,99)",
     "pass.alreadyOwned": "Você já possui o Sunset Pass!",
     "pass.disabled": "Pagamentos desabilitados",
+    "pass.processorAbacate": "Pagamento único via Pix • Processado por Abacate Pay",
+    "pass.processorStripe": "Pagamento único com cartão • Processado por Stripe",
 
     // Auth
     "auth.signIn": "Entrar",
@@ -100,14 +107,21 @@ export const translations = {
     // Sunset Pass
     "pass.title": "Sunset Pass",
     "pass.price": "R$ 9.90",
+    "pass.priceUsd": "US$ 4.99",
     "pass.description": "Exclusive hats, extra colors, supporter badge and private rooms with custom names",
     "pass.features.hats": "Exclusive hats",
     "pass.features.colors": "Extra colors",
     "pass.features.badge": "Supporter badge",
     "pass.features.privateRooms": "Private rooms",
     "pass.buy": "Buy via Pix",
+    "pass.buyCard": "Buy with card",
+    "pass.paymentMethod": "Payment method",
+    "pass.paymentPix": "Pix (R$ 9.90)",
+    "pass.paymentCard": "International card (US$ 4.99)",
     "pass.alreadyOwned": "You already own the Sunset Pass!",
     "pass.disabled": "Payments disabled",
+    "pass.processorAbacate": "One-time payment via Pix • Processed by Abacate Pay",
+    "pass.processorStripe": "One-time card payment • Processed by Stripe",
 
     // Auth
     "auth.signIn": "Sign In",

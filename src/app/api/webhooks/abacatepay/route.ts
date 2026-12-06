@@ -116,11 +116,13 @@ export async function POST(req: NextRequest) {
     // Grant entitlements
     if (purchase.product === "sunset_pass") {
       await grantSunsetPass(purchase.playerId);
-      console.log(`Granted Sunset Pass to player ${purchase.playerId}`);
+      console.log(`Granted Sunset Pass to player ${purchase.playerId} via AbacatePay`);
       
       // Track pass_paid event (server-side, no request context)
       await trackEvent("pass_paid", undefined, { 
-        product: purchase.product, 
+        product: purchase.product,
+        provider: purchase.provider,
+        currency: purchase.currency,
         amountCents: purchase.amountCents 
       });
     }
