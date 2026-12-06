@@ -48,7 +48,8 @@ export const purchases = pgTable("purchases", {
   currency: text("currency").notNull().default("BRL"), // 'BRL' | 'USD'
   abacateCheckoutId: text("abacate_checkout_id"),
   stripeCheckoutId: text("stripe_checkout_id"),
-  status: text("status").notNull(), // 'pending', 'paid', 'refunded', 'disputed'
+  stripePaymentIntentId: text("stripe_payment_intent_id"),
+  status: text("status").notNull(), // 'pending', 'paid', 'refunded', 'disputed', 'failed'
   amountCents: integer("amount_cents").notNull(),
   paidAt: timestamp("paid_at"),
   rawEvent: jsonb("raw_event"),

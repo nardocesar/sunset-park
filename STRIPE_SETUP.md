@@ -45,8 +45,9 @@ https://playsunsetpark.com/api/webhooks/stripe
 
 Subscribe to these webhook events:
 - `checkout.session.completed` - **Required**: Triggered when a checkout is completed
-- `payment_intent.payment_failed` - Optional: For async payment failures
-- `charge.refunded` - Optional: For refunds
+- `checkout.session.async_payment_succeeded` - **Required**: For async payment methods (e.g., SEPA, ACH)
+- `checkout.session.async_payment_failed` - Recommended: For async payment failures
+- `charge.refunded` - Recommended: For refunds
 
 ### Test Mode Webhook (Local Development)
 
@@ -118,16 +119,22 @@ Players can manually override the payment method in the UI by selecting either:
    - Go to http://localhost:3000
    - Sign in with an email
    - Open the Sunset Pass modal
-   - Select "International card (US$ 4,99)"
+   - Select "💳 International card (US$ 4,99)"
    - Click "Buy with card"
    - Use a Stripe test card: `4242 4242 4242 4242`
    - Use any future expiry date and any 3-digit CVC
    - Complete the checkout
 
-5. **Verify the purchase**:
+5. **Test async payment methods** (optional):
+   - Use test card for delayed notification: `4000 0000 0000 3220`
+   - Checkout will complete but payment will be "processing"
+   - Webhook `checkout.session.async_payment_succeeded` will fire when payment completes
+
+6. **Verify the purchase**:
    - Check that you're redirected back to the site with `?checkout=success`
    - Check that the cosmetics are granted in the database
    - Check the Stripe CLI output for the webhook event
+   - Verify `stripe_payment_intent_id` is stored in the purchase record
 
 ### Testing with Stripe CLI Triggers
 
@@ -137,8 +144,11 @@ You can simulate webhook events without going through the full checkout flow:
 # Trigger a successful checkout completion
 stripe trigger checkout.session.completed
 
-# Trigger a payment failure
-stripe trigger payment_intent.payment_failed
+# Trigger an async payment success
+stripe trigger checkout.session.async_payment_succeeded
+
+# Trigger an async payment failure
+stripe trigger checkout.session.async_payment_failed
 
 # Trigger a refund
 stripe trigger charge.refunded
@@ -151,7 +161,7 @@ stripe trigger charge.refunded
 After a successful purchase, verify the database:
 
 ```sql
--- Check the purchase record
+-- Check the purchase record (should have stripe_payment_intent_id populated)
 SELECT * FROM purchases WHERE provider = 'stripe' ORDER BY created_at DESC LIMIT 1;
 
 -- Check granted cosmetics
@@ -160,6 +170,23 @@ SELECT * FROM player_cosmetics WHERE player_id = '<player_id>';
 -- Check equipped cosmetics
 SELECT * FROM player_equipped WHERE player_id = '<player_id>';
 ```
+
+### Testing Refunds
+
+To test the refund webhook handler:
+
+1. **Complete a test purchase** as described above and note the `stripe_payment_intent_id` from the database
+2. **Issue a refund** in the Stripe Dashboard:
+   - Go to https://dashboard.stripe.com/test/payments
+   - Find the payment by payment intent ID
+   - Click "Refund" and complete the refund
+3. **Verify the webhook**:
+   - Check the Stripe CLI output for `charge.refunded` event
+   - Check the database: `SELECT * FROM purchases WHERE stripe_payment_intent_id = 'pi_...'`
+   - Verify status changed to `refunded`
+   - Verify only that specific purchase changed (other purchases remain `paid`)
+
+**Important**: The refund handler matches purchases by `stripe_payment_intent_id` to ensure only the specific refunded purchase is affected. This prevents accidentally marking all Stripe purchases as refunded.
 
 ## Graceful Degradation
 
@@ -176,7 +203,9 @@ If Stripe environment variables are not set:
 
 3. **Idempotency**: The webhook handler is idempotent. If a webhook is delivered multiple times, it will only grant entitlements once.
 
-4. **Metadata**: The Stripe checkout session includes metadata with `playerId` and `product` to link the payment back to our internal records.
+4. **Metadata**: The Stripe checkout session includes metadata with `playerId` and `product` to link the payment back to our internal records. The `payment_intent_id` is stored in the database for refund matching.
+
+5. **Payment Status Check**: The webhook handler only grants entitlements when `payment_status === 'paid'`. For async payment methods, the grant happens when `checkout.session.async_payment_succeeded` fires.
 
 ## Production Deployment
 
@@ -187,7 +216,7 @@ If Stripe environment variables are not set:
 2. **Register production webhook**:
    - Go to https://dashboard.stripe.com/webhooks
    - Add endpoint: `https://playsunsetpark.com/api/webhooks/stripe`
-   - Subscribe to events: `checkout.session.completed`, `payment_intent.payment_failed`, `charge.refunded`
+   - Subscribe to events: `checkout.session.completed`, `checkout.session.async_payment_succeeded`, `checkout.session.async_payment_failed`, `charge.refunded`
    - Copy the webhook signing secret to `STRIPE_WEBHOOK_SECRET`
 
 3. **Test in production**:

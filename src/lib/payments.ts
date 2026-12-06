@@ -45,25 +45,30 @@ export function paymentsEnabled(): boolean {
 
 // Detect country from request headers (Cloudflare, Vercel, etc.)
 export function detectCountryFromHeaders(headers: Headers): string | null {
-  // Try Cloudflare header
+  // Try Cloudflare header (if behind Cloudflare)
   const cfCountry = headers.get("cf-ipcountry");
   if (cfCountry && cfCountry !== "XX") {
     return cfCountry;
   }
 
-  // Try Vercel header
+  // Try Vercel header (if on Vercel)
   const vercelCountry = headers.get("x-vercel-ip-country");
   if (vercelCountry) {
     return vercelCountry;
   }
 
-  // Try Accept-Language as fallback
+  // Fallback to Accept-Language header (most reliable on Railway)
+  // Parse first language tag: "pt-BR,pt;q=0.9,en;q=0.8" -> "pt-BR"
   const acceptLanguage = headers.get("accept-language");
   if (acceptLanguage) {
-    const lang = acceptLanguage.split(",")[0].toLowerCase();
-    if (lang.startsWith("pt-br") || lang.startsWith("pt_br")) {
+    const primaryLang = acceptLanguage.split(",")[0].trim().toLowerCase();
+    
+    // Match Portuguese in any form (pt-br, pt_br, pt-BR, pt) -> Brazil
+    if (primaryLang.startsWith("pt-br") || primaryLang.startsWith("pt_br") || primaryLang === "pt") {
       return "BR";
     }
+    
+    // All other languages -> international (null will trigger Stripe)
   }
 
   return null;
