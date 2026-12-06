@@ -30,9 +30,8 @@ export default function AuthModal({ isOpen, onClose, locale }: AuthModalProps) {
       });
 
       if (!response.ok) {
-        // 429 (muitos pedidos) e 503 (login fora do ar) trazem a explicação no corpo
-        const data = await response.json().catch(() => null);
-        throw new Error(typeof data?.error === "string" ? data.error : "Failed to send magic link");
+        const key = response.status === 429 ? "auth.tooMany" : response.status === 503 ? "auth.unavailable" : "auth.failed";
+        throw new Error(t(key, locale));
       }
 
       setIsSent(true);

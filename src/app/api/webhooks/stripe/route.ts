@@ -123,11 +123,12 @@ export async function POST(req: NextRequest) {
     return ok();
   }
 
-  // Contestação (chargeback): o Pass sai; se a contestação for ganha, volta
+  // Contestação (chargeback): o Pass sai; se for ganha, volta. Inquiry (`warning_*`) não
+  // tira dinheiro da conta: não mexe no Pass.
   if (eventType === "charge.dispute.created" || eventType === "charge.dispute.closed") {
     const dispute = event.data.object as Stripe.Dispute;
     const paymentIntentId = typeof dispute.payment_intent === "string" ? dispute.payment_intent : null;
-    if (!paymentIntentId) return ok();
+    if (!paymentIntentId || dispute.status.startsWith("warning_")) return ok();
     if (eventType === "charge.dispute.created") {
       await undo(paymentIntentId, "disputed");
     } else if (dispute.status === "won") {

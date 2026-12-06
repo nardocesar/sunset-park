@@ -29,7 +29,10 @@ export async function POST(req: NextRequest) {
 
   const normalizedEmail = email.toLowerCase().trim();
 
-  if (!perIp(req.headers) || !perEmail(inboxKey(normalizedEmail)) || !siteWide("all")) {
+  const limited = !perIp(req.headers) ? "ip" : !perEmail(inboxKey(normalizedEmail)) ? "inbox" : !siteWide("all") ? "sitewide" : null;
+  if (limited) {
+    // o teto do site inteiro trava login de todo mundo: precisa aparecer no log
+    if (limited === "sitewide") console.warn(JSON.stringify({ event: "rate_limited", what: "magic_link_sitewide" }));
     return NextResponse.json({ error: "Too many requests, try again in a few minutes" }, { status: 429 });
   }
 
