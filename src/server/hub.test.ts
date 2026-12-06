@@ -6,6 +6,7 @@ import { LEVELS } from "@/game/levels";
 import { RIGHT } from "@/net/bits";
 import type { ServerMsg } from "@/net/protocol";
 import { createTimeline } from "@/net/timeline";
+import { createSessionToken } from "@/lib/auth";
 import { createHub, type Hub, type HubLimits } from "./hub";
 import { COUNTDOWN_MS } from "./match";
 import { testClient } from "./testing/client";
@@ -107,6 +108,15 @@ describe("hub — proteção", () => {
     await a.closed;
     expect(calls).toBe(1);
     expect(logged.filter((e) => e === "room_crashed")).toHaveLength(1);
+  });
+
+  it("token de sessão enviado como entitlement derruba só aquele socket", async () => {
+    // o payload da sessão não tem `cosmetics`: na master isso era exceção solta no join
+    const c = await testClient(url);
+    c.send({ t: "join", code: null, nick: "Ana", token: null, entitlement: createSessionToken("p1", "a@b.c") });
+    expect(await c.closed).toBe(1011);
+    expect(logged).toContain("join_failed");
+    await (await create()).next("room");
   });
 
   it("recusa WebSocket aberto por outro site", async () => {

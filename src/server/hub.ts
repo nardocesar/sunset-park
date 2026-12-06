@@ -137,19 +137,6 @@ export function createHub(deps: Omit<RoomDeps, "newId">, limits: Partial<HubLimi
     }, L.heartbeatMs);
 
     const onJoin = (msg: Extract<ReturnType<typeof parseClientMsg>, { t: "join" }>, now: number) => {
-      // Sunset Pass: o token assinado diz o selo e os cosméticos do jogador
-      const verified = msg.entitlement ? verifyEntitlementToken(msg.entitlement) : null;
-      const entitlements = verified
-        ? {
-            badge: verified.badge,
-            cosmetics: {
-              hat: verified.cosmetics.find((c) => c.startsWith("hat_")),
-              color: verified.cosmetics.find((c) => c.startsWith("color_")),
-              trail: verified.cosmetics.includes("trail_dust"),
-            },
-          }
-        : undefined;
-
       let room = msg.code ? rooms.get(msg.code) : undefined;
       const isNewRoom = !room;
       if (msg.code && !room) {
@@ -173,6 +160,20 @@ export function createHub(deps: Omit<RoomDeps, "newId">, limits: Partial<HubLimi
           send({ t: "error", code: "busy" });
           return ws.close(1000);
         }
+      }
+      // Sunset Pass: o token assinado diz o selo e os cosméticos do jogador
+      const verified = msg.entitlement ? verifyEntitlementToken(msg.entitlement) : null;
+      const entitlements = verified
+        ? {
+            badge: verified.badge,
+            cosmetics: {
+              hat: verified.cosmetics.find((c) => c.startsWith("hat_")),
+              color: verified.cosmetics.find((c) => c.startsWith("color_")),
+              trail: verified.cosmetics.includes("trail_dust"),
+            },
+          }
+        : undefined;
+      if (!room) {
         // nome de sala só com o Pass (sem ele, ignorado em silêncio)
         const customName = verified && msg.customName ? msg.customName.trim().slice(0, 32) : undefined;
         room = createRoom(newCode(), { ...deps, newId: randomUUID }, now, customName);
@@ -184,7 +185,8 @@ export function createHub(deps: Omit<RoomDeps, "newId">, limits: Partial<HubLimi
         trackServerEvent("room_created", { code: room.code, hasCustomName: !!customName });
       }
       const res = room.join(msg.nick, msg.token, send, now, entitlements);
-      if (res.ok && !isNewRoom) trackServerEvent("room_joined", { code: room.code });
+      // reconexão (F5, queda de rede) volta com token: não conta como entrada nova
+      if (res.ok && !isNewRoom && !msg.token) trackServerEvent("room_joined", { code: room.code });
       if (!res.ok) {
         send({ t: "error", code: res.code });
         return ws.close(1000);
