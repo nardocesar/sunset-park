@@ -129,7 +129,8 @@ export async function POST(req: NextRequest) {
     const dispute = event.data.object as Stripe.Dispute;
     const paymentIntentId = typeof dispute.payment_intent === "string" ? dispute.payment_intent : null;
     if (!paymentIntentId || dispute.status.startsWith("warning_")) return ok();
-    if (eventType === "charge.dispute.created") {
+    // `lost` cobre a inquiry que virou chargeback (ela não dispara outro `created`)
+    if (eventType === "charge.dispute.created" || dispute.status === "lost") {
       await undo(paymentIntentId, "disputed");
     } else if (dispute.status === "won") {
       const purchase = await payPurchase(eq(purchases.stripePaymentIntentId, paymentIntentId), { rawEvent: event }, "disputed");
