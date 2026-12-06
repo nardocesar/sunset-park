@@ -6,7 +6,7 @@ import { LEVELS } from "@/game/levels";
 import { RIGHT } from "@/net/bits";
 import type { ServerMsg } from "@/net/protocol";
 import { createTimeline } from "@/net/timeline";
-import { createHub, type Hub } from "./hub";
+import { createHub, type Hub, type HubLimits } from "./hub";
 import { COUNTDOWN_MS } from "./match";
 import { testClient } from "./testing/client";
 import { TINY } from "./testing/tiny";
@@ -15,26 +15,121 @@ let server: Server;
 let hub: Hub;
 let url: string;
 let cleared: [string, number, number][] = [];
+let logged: string[] = [];
 
-beforeEach(async () => {
-  cleared = [];
+async function startHub(limits: Partial<HubLimits> = {}) {
+  hub?.close();
+  await new Promise((resolve) => (server ? server.close(resolve) : resolve(null)));
+  logged = [];
   hub = createHub({
     random: () => 0,
     levels: [...LEVELS, TINY],
-    onCleared: async (slug, players, ms) => {
+    bestTime: async () => 777,
+      onCleared: async (slug, players, ms) => {
       cleared.push([slug, players, ms]);
       return 999;
     },
-  });
+  }, limits, (event) => void logged.push(event));
   server = createServer();
   server.on("upgrade", (req, socket, head) => hub.handleUpgrade(req, socket, head));
   await new Promise<void>((resolve) => server.listen(0, resolve));
   url = `ws://localhost:${(server.address() as AddressInfo).port}/ws`;
+}
+
+beforeEach(async () => {
+  cleared = [];
+  await startHub();
 });
 
 afterEach(async () => {
   hub.close();
   await new Promise((resolve) => server.close(resolve));
+  server = undefined as unknown as Server;
+  hub = undefined as unknown as Hub;
+});
+
+const create = async () => {
+  const c = await testClient(url);
+  c.send({ t: "join", code: null, nick: "Ana", token: null });
+  return c;
+};
+
+describe("hub — proteção", () => {
+  it("frame acima do limite derruba só aquele socket, não o processo", async () => {
+    const bad = await testClient(url);
+    bad.ws.on("error", () => {});
+    bad.ws.send("x".repeat(5000));
+    expect(await bad.closed).toBe(1009);
+    const ok = await create();
+    expect((await ok.next("room")).room.code).toMatch(/^[A-Z]{4}$/);
+    expect(logged).toContain("ws_error");
+  });
+
+  it("sala que lança exceção sai do ar sozinha e as outras seguem", async () => {
+    const a = await create();
+    const { room } = await a.next("room");
+    hub.rooms.get(room.code)!.handle = () => {
+      throw new Error("bug");
+    };
+    a.send({ t: "ping", at: 1 });
+    expect(await a.closed).toBe(1011);
+    expect(hub.rooms.has(room.code)).toBe(false);
+    expect(logged).toContain("room_crashed");
+    await (await create()).next("room");
+  });
+
+  it("recusa WebSocket aberto por outro site", async () => {
+    await expect(testClient(url, { headers: { Origin: "https://evil.com" } })).rejects.toThrow(/403/);
+    const host = new URL(url).host;
+    const ok = await testClient(url, { headers: { Origin: `http://${host}` } });
+    ok.ws.close();
+  });
+
+  it("limita conexões simultâneas por IP", async () => {
+    await startHub({ maxConnsPerIp: 2 });
+    const a = await testClient(url);
+    await testClient(url);
+    await expect(testClient(url)).rejects.toThrow(/429/);
+    a.ws.close();
+    await a.closed;
+    await new Promise((r) => setTimeout(r, 20));
+    (await testClient(url)).ws.close();
+  });
+
+  it("limita salas criadas por IP e o total de salas", async () => {
+    await startHub({ roomsPerIpPerMin: 1 });
+    await (await create()).next("room");
+    const second = await create();
+    expect(await second.next("error")).toEqual({ t: "error", code: "busy" });
+
+    await startHub({ maxRooms: 1 });
+    await (await create()).next("room");
+    expect(await (await create()).next("error")).toEqual({ t: "error", code: "busy" });
+  });
+
+  it("limita códigos errados por IP: varrer códigos não funciona", async () => {
+    await startHub({ failedJoinsPerIpPerMin: 2 });
+    const codes: string[] = [];
+    for (const code of ["ZZZZ", "ZZZY", "ZZZX"]) {
+      const c = await testClient(url);
+      c.send({ t: "join", code, nick: "Ana", token: null });
+      codes.push((await c.next("error")).code);
+    }
+    expect(codes).toEqual(["not_found", "not_found", "busy"]);
+  });
+
+  it("quem conecta e não manda join é derrubado", async () => {
+    await startHub({ joinTimeoutMs: 50 });
+    const c = await testClient(url);
+    expect(await c.closed).toBe(1008);
+  });
+
+  it("quem não responde ao ping é derrubado", async () => {
+    await startHub({ heartbeatMs: 30 });
+    const c = await testClient(url, { autoPong: false });
+    c.send({ t: "join", code: null, nick: "Ana", token: null });
+    expect(await c.closed).toBe(1006);
+  });
 });
 
 describe("hub", () => {

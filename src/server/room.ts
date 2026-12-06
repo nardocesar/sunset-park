@@ -17,6 +17,8 @@ export type RoomDeps = {
   random: () => number;
   newId: () => string;
   levels: (LevelDef & { slug: string })[];
+  /** Recorde da fase para esse número de jogadores (mostrado durante a partida). */
+  bestTime: (slug: string, players: number) => Promise<number | null>;
   /** Grava o tempo e devolve o recorde para esse número de jogadores. */
   onCleared: (slug: string, players: number, timeMs: number) => Promise<number | null>;
 };
@@ -35,6 +37,8 @@ export function createRoom(code: string, deps: RoomDeps, now: number) {
   /** Ids na ordem dos jogadores da partida (assento = índice). */
   let seats: string[] = [];
   let clearedAt: number | null = null;
+  /** Recorde da partida atual, para quem reconectar no meio dela. */
+  let best: number | null = null;
 
   const find = (id: string) => members.find((m) => m.id === id);
   const view = (): RoomView => ({
@@ -88,6 +92,7 @@ export function createRoom(code: string, deps: RoomDeps, now: number) {
     if (match && seats.includes(m.id)) {
       send(startMsg());
       send(match.snapshot());
+      send({ t: "best", bestMs: best });
       if (state === "paused") {
         if (offlineSeats().length === 0) {
           state = "playing";
@@ -148,6 +153,16 @@ export function createRoom(code: string, deps: RoomDeps, now: number) {
         state = "playing";
         toSeats(startMsg());
         sendRoom();
+        const started = match;
+        best = null;
+        deps
+          .bestTime(slug, seats.length)
+          .catch(() => null)
+          .then((bestMs) => {
+            if (match !== started) return;
+            best = bestMs;
+            toSeats({ t: "best", bestMs });
+          });
         return null;
       }
       case "toLobby":

@@ -1,6 +1,7 @@
 import type { Change } from "./timeline";
 
-export type ErrorCode = "not_found" | "full" | "not_host" | "bad_state";
+/** `busy`: servidor no teto de salas ou limite de tentativas do IP; tente de novo em um minuto. */
+export type ErrorCode = "not_found" | "full" | "not_host" | "bad_state" | "busy";
 
 export type MemberView = { id: string; nick: string; cowboy: number; host: boolean; online: boolean; playing: boolean };
 export type RoomView = { code: string; state: "lobby" | "playing" | "paused"; slug: string | null; members: MemberView[] };
@@ -26,6 +27,7 @@ export type ServerMsg =
   | { t: "snapshot"; s: number; world: string; bits: number[] }
   | { t: "paused"; ids: string[]; ms: number }
   | { t: "resume"; s: number; inMs: number }
+  | { t: "best"; bestMs: number | null }
   | { t: "cleared"; timeMs: number; bestMs: number | null }
   | { t: "pong"; at: number; frame: number };
 
@@ -35,10 +37,18 @@ export const MAX_MSG = 512;
 export const CODE_RE = /^[A-HJ-NP-Z]{4}$/;
 const SLUG_RE = /^(\d{1,2}-\d{1,2}|random)$/;
 
-/** Apelido sem caracteres de controle nem espaços nas pontas; null se ficar vazio ou longo demais. */
+/** Algo que aparece na tela: letra, número, símbolo (emoji) ou pontuação. */
+const VISIBLE = /[\p{L}\p{N}\p{S}\p{P}]/u;
+/** Controle e formatação (inversão de direção, largura zero…), menos o ZWJ que junta emojis. */
+const HIDDEN = /(?!\u200D)[\p{Cc}\p{Cf}\p{Zl}\p{Zp}\p{Co}\p{Cn}]/gu;
+
+/**
+ * Apelido sem caracteres invisíveis nem espaços nas pontas, com pelo menos um visível;
+ * null se ficar vazio ou longo demais. Evita apelido em branco ou que inverte o texto ao lado.
+ */
 export function cleanNick(raw: string): string | null {
-  const nick = raw.replace(/\p{Cc}/gu, "").trim();
-  return nick.length >= 1 && nick.length <= MAX_NICK ? nick : null;
+  const nick = raw.normalize("NFC").replace(HIDDEN, "").replace(/\s+/g, " ").trim();
+  return nick.length >= 1 && nick.length <= MAX_NICK && VISIBLE.test(nick) ? nick : null;
 }
 
 const isInt = (v: unknown, min: number, max: number): v is number =>

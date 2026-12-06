@@ -3,19 +3,60 @@ import type { IncomingMessage } from "node:http";
 import type { Duplex } from "node:stream";
 import { WebSocketServer, type WebSocket } from "ws";
 import { MAX_MSG, parseClientMsg, type ServerMsg } from "@/net/protocol";
+import { clientIp, createLimiter, originAllowed } from "./limits";
+import { log as defaultLog, type Log } from "./log";
 import { createRoom, type Room, type RoomDeps } from "./room";
 
 const CODE_LETTERS = "ABCDEFGHJKLMNPQRSTUVWXYZ";
 /** Intervalo do laço das salas: curto para os quadros de 16,7 ms saírem no tempo. */
 const TICK_MS = 4;
 const MAX_MSGS_PER_SEC = 120;
+const MINUTE = 60_000;
+
+/** Tetos contra abuso. Os padrões cabem num jogo de amigos; os testes passam valores pequenos. */
+export type HubLimits = {
+  /** Salas abertas ao mesmo tempo no processo. */
+  maxRooms: number;
+  /** Conexões simultâneas de um IP (uma LAN party atrás do mesmo NAT cabe). */
+  maxConnsPerIp: number;
+  /** Salas que um IP pode criar por minuto. */
+  roomsPerIpPerMin: number;
+  /** Códigos errados por IP por minuto: torna inviável varrer os códigos atrás de salas. */
+  failedJoinsPerIpPerMin: number;
+  /** Quem conecta e não manda `join` nesse tempo é derrubado. */
+  joinTimeoutMs: number;
+  /** Ping do servidor; quem não responde até o próximo é derrubado. */
+  heartbeatMs: number;
+  /** Lê o IP real do X-Forwarded-For (só atrás de proxy que o acrescenta). */
+  trustProxy: boolean;
+  /** Origens aceitas além da própria página (ex.: outro domínio do mesmo jogo). */
+  allowedOrigins: string[];
+};
+
+export const DEFAULT_LIMITS: HubLimits = {
+  maxRooms: 1000,
+  maxConnsPerIp: 24,
+  roomsPerIpPerMin: 10,
+  failedJoinsPerIpPerMin: 10,
+  joinTimeoutMs: 10_000,
+  heartbeatMs: 20_000,
+  trustProxy: false,
+  allowedOrigins: [],
+};
 
 export type Hub = ReturnType<typeof createHub>;
 
 /** Liga sockets a salas. Cada socket começa com `join`; depois tudo vai para a sala dele. */
-export function createHub(deps: Omit<RoomDeps, "newId">) {
+export function createHub(deps: Omit<RoomDeps, "newId">, limits: Partial<HubLimits> = {}, log: Log = defaultLog) {
+  const L = { ...DEFAULT_LIMITS, ...limits };
   const rooms = new Map<string, Room>();
+  /** Sockets de cada sala: se a sala quebrar, todos são avisados (fechados). */
+  const sockets = new Map<Room, Set<WebSocket>>();
+  const connsByIp = new Map<string, number>();
+  const roomCreates = createLimiter(MINUTE, L.roomsPerIpPerMin);
+  const failedJoins = createLimiter(MINUTE, L.failedJoinsPerIpPerMin);
   const wss = new WebSocketServer({ noServer: true, maxPayload: MAX_MSG * 2 });
+  wss.on("error", (err) => log("ws_server_error", { err: String(err) }));
 
   const newCode = () => {
     let code: string;
@@ -24,12 +65,68 @@ export function createHub(deps: Omit<RoomDeps, "newId">) {
     return code;
   };
 
-  wss.on("connection", (ws: WebSocket) => {
+  /** Sala que lançou exceção sai do ar sozinha; o resto do servidor segue. */
+  const killRoom = (room: Room, err: unknown) => {
+    log("room_crashed", { room: room.code, err: String(err), stack: err instanceof Error ? err.stack : undefined });
+    rooms.delete(room.code);
+    for (const ws of sockets.get(room) ?? []) ws.close(1011, "error");
+    sockets.delete(room);
+  };
+
+  const reject = (socket: Duplex, status: number, text: string) => {
+    socket.end(`HTTP/1.1 ${status} ${text}\r\nConnection: close\r\nContent-Length: 0\r\n\r\n`);
+  };
+
+  wss.on("connection", (ws: WebSocket, ip: string) => {
     let bound: { room: Room; id: string } | null = null;
     let budget = MAX_MSGS_PER_SEC;
     let windowStart = Date.now();
+    let alive = true;
+    connsByIp.set(ip, (connsByIp.get(ip) ?? 0) + 1);
     const send = (msg: ServerMsg) => {
       if (ws.readyState === ws.OPEN) ws.send(JSON.stringify(msg));
+    };
+    const joinTimer = setTimeout(() => {
+      if (!bound) ws.close(1008, "timeout");
+    }, L.joinTimeoutMs);
+
+    // sem este handler, um frame acima do maxPayload derruba o processo inteiro
+    ws.on("error", (err) => log("ws_error", { ip, err: String(err) }));
+    ws.on("pong", () => (alive = true));
+    const heartbeat = setInterval(() => {
+      if (!alive) return ws.terminate();
+      alive = false;
+      ws.ping();
+    }, L.heartbeatMs);
+
+    const onJoin = (msg: Extract<ReturnType<typeof parseClientMsg>, { t: "join" }>, now: number) => {
+      let room = msg.code ? rooms.get(msg.code) : undefined;
+      if (msg.code && !room) {
+        if (!failedJoins.hit(ip, now)) {
+          log("rate_limited", { ip, what: "failed_join" });
+          send({ t: "error", code: "busy" });
+        } else send({ t: "error", code: "not_found" });
+        return ws.close(1000);
+      }
+      if (!room) {
+        if (rooms.size >= L.maxRooms || !roomCreates.hit(ip, now)) {
+          log("rate_limited", { ip, what: rooms.size >= L.maxRooms ? "max_rooms" : "room_create" });
+          send({ t: "error", code: "busy" });
+          return ws.close(1000);
+        }
+        room = createRoom(newCode(), { ...deps, newId: randomUUID }, now);
+        rooms.set(room.code, room);
+        sockets.set(room, new Set());
+        log("room_created", { room: room.code, ip, rooms: rooms.size });
+      }
+      const res = room.join(msg.nick, msg.token, send, now);
+      if (!res.ok) {
+        send({ t: "error", code: res.code });
+        return ws.close(1000);
+      }
+      bound = { room, id: res.id };
+      sockets.get(room)?.add(ws);
+      clearTimeout(joinTimer);
     };
 
     ws.on("message", (data) => {
@@ -44,45 +141,70 @@ export function createHub(deps: Omit<RoomDeps, "newId">) {
 
       if (!bound) {
         if (msg.t !== "join") return ws.close(1008, "invalid");
-        let room = msg.code ? rooms.get(msg.code) : undefined;
-        if (msg.code && !room) {
-          send({ t: "error", code: "not_found" });
-          return ws.close(1000);
+        try {
+          return onJoin(msg, now);
+        } catch (err) {
+          log("join_failed", { ip, err: String(err) });
+          return ws.close(1011, "error");
         }
-        if (!room) {
-          room = createRoom(newCode(), { ...deps, newId: randomUUID }, now);
-          rooms.set(room.code, room);
-        }
-        const res = room.join(msg.nick, msg.token, send, now);
-        if (!res.ok) {
-          send({ t: "error", code: res.code });
-          return ws.close(1000);
-        }
-        bound = { room, id: res.id };
-        return;
       }
 
-      const err = bound.room.handle(bound.id, msg, now);
-      if (err === "drop") return ws.close(1008, "invalid");
-      if (err) send({ t: "error", code: err });
+      try {
+        const err = bound.room.handle(bound.id, msg, now);
+        if (err === "drop") return ws.close(1008, "invalid");
+        if (err) send({ t: "error", code: err });
+      } catch (err) {
+        killRoom(bound.room, err);
+      }
     });
 
-    ws.on("close", () => bound?.room.disconnect(bound.id, send, Date.now()));
+    ws.on("close", () => {
+      clearTimeout(joinTimer);
+      clearInterval(heartbeat);
+      const left = (connsByIp.get(ip) ?? 1) - 1;
+      if (left > 0) connsByIp.set(ip, left);
+      else connsByIp.delete(ip);
+      if (!bound || rooms.get(bound.room.code) !== bound.room) return; // sala já removida
+      sockets.get(bound.room)?.delete(ws);
+      try {
+        bound.room.disconnect(bound.id, send, Date.now());
+      } catch (err) {
+        killRoom(bound.room, err);
+      }
+    });
   });
 
   const loop = setInterval(() => {
     const now = Date.now();
     for (const [code, room] of rooms) {
-      room.tick(now);
-      if (room.isDead(now)) rooms.delete(code);
+      try {
+        room.tick(now);
+        if (room.isDead(now)) {
+          rooms.delete(code);
+          sockets.delete(room);
+        }
+      } catch (err) {
+        killRoom(room, err);
+      }
     }
   }, TICK_MS);
 
   return {
     rooms,
     handleUpgrade(req: IncomingMessage, socket: Duplex, head: Buffer) {
-      wss.handleUpgrade(req, socket, head, (ws) => wss.emit("connection", ws, req));
+      socket.on("error", () => socket.destroy());
+      const ip = clientIp(req, L.trustProxy);
+      if (!originAllowed(req.headers.origin, req.headers.host, L.allowedOrigins)) {
+        log("rejected", { ip, why: "origin", origin: req.headers.origin });
+        return reject(socket, 403, "Forbidden");
+      }
+      if ((connsByIp.get(ip) ?? 0) >= L.maxConnsPerIp) {
+        log("rejected", { ip, why: "conns_per_ip" });
+        return reject(socket, 429, "Too Many Requests");
+      }
+      wss.handleUpgrade(req, socket, head, (ws) => wss.emit("connection", ws, ip));
     },
+    stats: () => ({ rooms: rooms.size, sockets: wss.clients.size, ips: connsByIp.size }),
     close() {
       clearInterval(loop);
       for (const c of wss.clients) c.terminate();

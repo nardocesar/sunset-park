@@ -60,13 +60,19 @@ export default function RoomScreen({ code }: { code: string }) {
   return <Connected code={code} nick={nick} />;
 }
 
+const FATAL = {
+  not_found: { title: "Room not found", text: "Check the code. The server may also have restarted." },
+  full: { title: "Room is full", text: "8 players already." },
+  busy: { title: "Server busy", text: "Too many rooms or attempts right now. Try again in a minute." },
+};
+
 function Connected({ code, nick }: { code: string; nick: string }) {
   const { room, you, error, start, send, subscribe } = useRoom(code, nick);
-  if (error === "not_found" || error === "full")
+  if (error === "not_found" || error === "full" || error === "busy")
     return (
       <Shell>
-        <p className="font-western text-3xl text-gold">{error === "full" ? "Room is full" : "Room not found"}</p>
-        <p className="text-dust">{error === "full" ? "8 players already." : "Check the code. The server may also have restarted."}</p>
+        <p className="font-western text-3xl text-gold">{FATAL[error].title}</p>
+        <p className="text-dust">{FATAL[error].text}</p>
         <Link href="/" className="rounded bg-gold px-4 py-2 font-semibold text-dusk">
           Back to title
         </Link>

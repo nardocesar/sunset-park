@@ -51,7 +51,7 @@ export function useRoom(code: string, nick: string) {
             return;
           case "error":
             setError(msg.code);
-            if (msg.code === "not_found" || msg.code === "full") c.close();
+            if (msg.code === "not_found" || msg.code === "full" || msg.code === "busy") c.close();
             return;
           case "start":
             log.current = [];

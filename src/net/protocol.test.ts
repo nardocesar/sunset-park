@@ -38,4 +38,13 @@ describe("protocolo", () => {
     expect(cleanNick("   ")).toBeNull();
     expect(cleanNick("<b>Ana</b>")).toBe("<b>Ana</b>"); // HTML vira texto na UI, não é removido
   });
+
+  it("apelido sem caracteres invisíveis que enganam a leitura", () => {
+    expect(cleanNick("Ana\u202Eoir")).toBe("Anaoir"); // inversão de direção
+    expect(cleanNick("A\u200Bn\uFEFFa")).toBe("Ana"); // largura zero
+    expect(cleanNick("\u200B\u200D")).toBeNull(); // só invisível
+    expect(cleanNick("Ana\u2028Bia")).toBe("AnaBia"); // quebra de linha Unicode
+    expect(cleanNick("Ana \t  Bia")).toBe("Ana Bia");
+    expect(cleanNick("👩\u200D🚀 Ana")).toBe("👩\u200D🚀 Ana"); // emoji composto continua
+  });
 });
