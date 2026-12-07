@@ -1,7 +1,7 @@
 import { MetadataRoute } from "next";
 
 // Stable lastmod: BUILD_TIME > Railway commit SHA hash > fixed dates per page
-function getLastModified(page: "home" | "terms" | "privacy" | "contact"): string {
+function getLastModified(page: "home" | "terms" | "privacy" | "contact" | "solo"): string {
   // Explicit build time (set during deployment)
   if (process.env.BUILD_TIME) return process.env.BUILD_TIME;
 
@@ -18,6 +18,7 @@ function getLastModified(page: "home" | "terms" | "privacy" | "contact"): string
   // Fallback: fixed dates per page
   const fixedDates: Record<string, string> = {
     home: "2024-12-01T00:00:00Z",
+    solo: "2026-12-07T00:00:00Z",
     terms: "2024-11-15T00:00:00Z",
     privacy: "2024-11-15T00:00:00Z",
     contact: "2024-11-15T00:00:00Z",
@@ -34,6 +35,12 @@ export default function sitemap(): MetadataRoute.Sitemap {
       lastModified: getLastModified("home"),
       changeFrequency: "daily",
       priority: 1,
+    },
+    {
+      url: `${siteUrl}/solo`,
+      lastModified: getLastModified("solo"),
+      changeFrequency: "weekly",
+      priority: 0.9,
     },
     {
       url: `${siteUrl}/terms`,

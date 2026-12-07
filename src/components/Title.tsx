@@ -1,6 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
+import Link from "next/link";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { loadNick, markAutoJoin, saveNick } from "@/client/nick";
 import { VIEW_H, VIEW_W } from "@/game/engine/constants";
@@ -90,6 +91,20 @@ export default function Title() {
           <h1 className="font-western text-7xl text-gold sm:text-8xl">Sunset Park</h1>
           <p className="mt-2 text-sand">Grab the key, open the door and walk in together.</p>
         </div>
+        
+        {/* Solo play CTA */}
+        <Link
+          href="/solo"
+          className="relative rounded-lg bg-gold/20 border-2 border-gold px-6 py-3 text-center hover:bg-gold/30 transition-colors"
+        >
+          <div className="font-western text-2xl text-gold">▶ Play solo</div>
+          <div className="text-sm text-sand/80">Try it alone first—no account needed</div>
+        </Link>
+
+        <div className="relative text-center text-sm text-dust">
+          <span>or</span>
+        </div>
+
         <form
           className="relative grid w-full max-w-sm gap-4 rounded-lg bg-dusk/85 p-5"
           onSubmit={(e) => {

@@ -1648,7 +1648,38 @@ export const WORLDS: { name: string; levels: LevelDef[] }[] = [
   { name: "Gold rush", levels: WORLD_16 },
 ];
 
+// Solo level — designed for one player to introduce the game
+// Max jump clears 1 tile (16 px); 1-tile gaps are jumpable
+const SOLO_LEVEL: LevelDef = build(
+  "Solo trail",
+  52,
+  ROWS,
+  (g) => {
+    // Single spawn point (player 1 only)
+    g.set(2, FLOOR, "1");
+    // First gap (1 tile)
+    g.fill(8, 8, FLOOR + 1, ROWS - 1, ".");
+    // Single-tile step up
+    g.set(13, FLOOR, "#");
+    // Another gap
+    g.fill(17, 17, FLOOR + 1, ROWS - 1, ".");
+    // Key on ground level - simple and guaranteed reachable
+    g.set(23, FLOOR, "K");
+    // Gap 
+    g.fill(27, 27, FLOOR + 1, ROWS - 1, ".");
+    // Single-tile step
+    g.set(32, FLOOR, "#");
+    // Final gap
+    g.fill(36, 36, FLOOR + 1, ROWS - 1, ".");
+    // Door
+    g.set(47, FLOOR, "D");
+  },
+);
+
 /** Todas as fases em ordem, com slug "mundo-fase". */
 export const LEVELS: (LevelDef & { slug: string })[] = WORLDS.flatMap((w, wi) =>
   w.levels.map((l, li) => ({ ...l, slug: `${wi + 1}-${li + 1}` })),
 );
+
+/** Solo level for single-player introduction. */
+export const SOLO: LevelDef & { slug: string } = { ...SOLO_LEVEL, slug: "solo" };
