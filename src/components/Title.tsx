@@ -206,7 +206,6 @@ export default function Title() {
             <CosmeticsPicker
               ownedCosmetics={player.cosmetics}
               equipped={{ hat: player.equipped.hat, trail: player.equipped.trail }}
-              locale={locale}
               onEquip={handleEquipCosmetic}
             />
           </div>

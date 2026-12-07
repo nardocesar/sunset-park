@@ -48,7 +48,6 @@ export const metadata: Metadata = {
   openGraph: {
     type: "website",
     locale: "en_US",
-    alternateLocale: ["pt_BR"],
     url: siteUrl,
     title: "Sunset Park - Free Online Co-op Game",
     description:

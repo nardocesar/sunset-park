@@ -24,14 +24,14 @@ export default function StructuredData() {
         "@type": "Offer",
         name: "Free to play",
         price: "0",
-        priceCurrency: "BRL",
+        priceCurrency: "USD",
       },
       {
         "@type": "Offer",
         name: "Sunset Pass",
         description: "Cosmetic items and supporter badge",
-        price: "9.90",
-        priceCurrency: "BRL",
+        price: "4.99",
+        priceCurrency: "USD",
       },
     ],
     author: {
@@ -44,7 +44,7 @@ export default function StructuredData() {
       name: "CODEVERSE SERVICOS DE TECNOLOGIA ME LTDA",
       url: siteUrl,
     },
-    inLanguage: ["pt-BR", "en"],
+    inLanguage: ["en"],
   };
 
   return (

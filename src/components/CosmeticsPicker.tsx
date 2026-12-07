@@ -2,7 +2,6 @@
 
 import { useState } from "react";
 import { getCosmeticsByType, type CosmeticType } from "@/game/cosmetics";
-import type { Locale } from "@/lib/i18n";
 
 interface CosmeticsPickerProps {
   ownedCosmetics: string[];
@@ -10,11 +9,10 @@ interface CosmeticsPickerProps {
     hat: string | null;
     trail: string | null;
   };
-  locale: Locale;
   onEquip: (type: CosmeticType, cosmeticId: string | null) => Promise<void>;
 }
 
-export default function CosmeticsPicker({ ownedCosmetics, equipped, locale, onEquip }: CosmeticsPickerProps) {
+export default function CosmeticsPicker({ ownedCosmetics, equipped, onEquip }: CosmeticsPickerProps) {
   const [activeTab, setActiveTab] = useState<CosmeticType>("hat");
   const [isUpdating, setIsUpdating] = useState(false);
 
