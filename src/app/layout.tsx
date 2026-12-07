@@ -12,7 +12,7 @@ const geistMono = Geist_Mono({
   subsets: ["latin"],
 });
 
-// títulos no estilo de cartaz de faroeste
+// Western poster-style titles
 const rye = Rye({
   variable: "--font-rye",
   weight: "400",
@@ -23,20 +23,20 @@ const siteUrl = process.env.SITE_URL || "http://localhost:3000";
 
 export const metadata: Metadata = {
   title: {
-    default: "Sunset Park - Jogo Cooperativo Online",
+    default: "Sunset Park - Free Online Co-op Game",
     template: "%s | Sunset Park",
   },
   description:
-    "Jogo de plataforma cooperativo online para 2 a 8 jogadores. Trabalhem juntos para resolver puzzles no Velho Oeste. Gratuito no navegador! / Online co-op puzzle platformer for 2 to 8 players.",
+    "Free online co-op puzzle platformer for 2 to 8 players. Work together to solve puzzles in the Wild West. Play directly in your browser!",
   keywords: [
-    "jogo cooperativo online",
     "co-op game",
+    "online co-op",
     "puzzle platformer",
-    "jogo navegador",
     "browser game",
     "multiplayer online",
-    "faroeste",
+    "free game",
     "Wild West",
+    "teamwork game",
   ],
   authors: [{ name: "CODEVERSE" }],
   creator: "CODEVERSE",
@@ -47,26 +47,26 @@ export const metadata: Metadata = {
   },
   openGraph: {
     type: "website",
-    locale: "pt_BR",
-    alternateLocale: ["en_US"],
+    locale: "en_US",
+    alternateLocale: ["pt_BR"],
     url: siteUrl,
-    title: "Sunset Park - Jogo Cooperativo Online",
+    title: "Sunset Park - Free Online Co-op Game",
     description:
-      "Jogo de plataforma cooperativo online para 2 a 8 jogadores. Trabalhem juntos para resolver puzzles no Velho Oeste!",
+      "Free online co-op puzzle platformer for 2 to 8 players. Work together to solve puzzles in the Wild West!",
     siteName: "Sunset Park",
     images: [
       {
         url: "/opengraph-image",
         width: 1200,
         height: 630,
-        alt: "Sunset Park - Online co-op puzzle platformer",
+        alt: "Sunset Park - Free Online Co-op Puzzle Platformer",
       },
     ],
   },
   twitter: {
     card: "summary_large_image",
-    title: "Sunset Park - Jogo Cooperativo Online",
-    description: "Jogo de plataforma cooperativo para 2 a 8 jogadores. Trabalhem juntos no Velho Oeste!",
+    title: "Sunset Park - Free Online Co-op Game",
+    description: "Free online co-op puzzle platformer for 2 to 8 players. Work together in the Wild West!",
     images: ["/opengraph-image"],
   },
   robots: {
@@ -89,10 +89,10 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    // suppressHydrationWarning: extensões do navegador (modo leitura, temas) alteram <html>/<body>
-    // antes da hidratação; só vale para atributos destes dois elementos, não para os filhos.
+    // suppressHydrationWarning: browser extensions (reading mode, themes) modify <html>/<body>
+    // before hydration; only applies to these two elements' attributes, not their children.
     <html
-      lang="pt-BR"
+      lang="en"
       className={`${geistSans.variable} ${geistMono.variable} ${rye.variable} h-full antialiased`}
       suppressHydrationWarning
     >

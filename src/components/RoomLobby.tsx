@@ -9,7 +9,7 @@ import Portrait from "./Portrait";
 
 type Props = { room: RoomView; you: string; send: (msg: ClientMsg) => void };
 
-/** Lobby online: cada um escolhe o cowboy; o anfitrião escolhe a fase e inicia. */
+/** Online lobby: each player chooses their cowboy; host picks level and starts. */
 export default function RoomLobby({ room, you, send }: Props) {
   const me = room.members.find((m) => m.id === you);
   const isHost = me?.host ?? false;

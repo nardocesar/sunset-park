@@ -35,7 +35,7 @@ declare global {
 
 const formatTime = (ms: number) => `${(ms / 1000).toFixed(2)} s`;
 
-/** Partida online: aplica o próprio input na hora, prevê os outros e corrige com o servidor. */
+/** Online match: applies own input immediately, predicts others and corrects with server. */
 export default function OnlineGame({ start, you, isHost, nicks, cosmetics, send, subscribe }: Props) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const [hud, setHud] = useState({ elapsed: 0, resets: 0, countdown: 0 });
@@ -118,7 +118,7 @@ export default function OnlineGame({ start, you, isHost, nicks, cosmetics, send,
       }
       if (e.code === "Escape" && isHost) send({ t: "toLobby" });
     };
-    // aba escondida não roda o laço: solta tudo para o cowboy não andar sozinho para os outros
+    // hidden tab doesn't run the loop: release everything so cowboy doesn't walk alone for others
     const onVisibility = () => {
       if (document.hidden && lastBits !== 0) sendBits(0);
     };

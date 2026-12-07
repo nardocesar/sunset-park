@@ -16,10 +16,10 @@ import { trackClientEvent } from "@/lib/trackClientEvent";
 import type { CosmeticType } from "@/game/cosmetics";
 
 const BG_SCALE = 4;
-/** Armazenamento do navegador não avisa mudanças nesta aba: só a leitura importa. */
+/** Browser storage doesn't notify changes in this tab: only reading matters. */
 const noSubscribe = () => () => {};
 
-/** Tela título: apelido + criar sala ou entrar com o código. */
+/** Title screen: nickname + create room or enter with code. */
 export default function Title() {
   const router = useRouter();
   const saved = useSyncExternalStore(noSubscribe, loadNick, () => "");
@@ -120,7 +120,7 @@ export default function Title() {
               onClick={() => setShowPrivateRoomModal(true)}
               className="rounded border-2 border-gold px-4 py-2 font-western text-lg text-gold disabled:opacity-40 hover:bg-gold/10 transition-colors"
             >
-              ⭐ {locale === "pt" ? "Criar Sala Privada" : "Create Private Room"}
+              ⭐ Create Private Room
             </button>
           )}
           <div className="flex items-end gap-2">
@@ -156,7 +156,7 @@ export default function Title() {
                     onClick={() => setShowCosmetics(!showCosmetics)}
                     className="w-full rounded border-2 border-gold px-4 py-2 text-gold hover:bg-gold/10 transition-colors"
                   >
-                    {showCosmetics ? "✕" : "🎨"} {locale === "pt" ? "Cosméticos" : "Cosmetics"}
+                    {showCosmetics ? "✕" : "🎨"} Cosmetics
                   </button>
                 )}
               </>
@@ -166,7 +166,7 @@ export default function Title() {
                 onClick={() => setShowAuthModal(true)}
                 className="w-full rounded border-2 border-gold px-4 py-2 text-gold hover:bg-gold/10 transition-colors"
               >
-                {locale === "pt" ? "Entrar com email" : "Sign in with email"}
+                Sign in with email
               </button>
             )}
 

@@ -53,14 +53,12 @@ export async function sendEmail(params: EmailParams): Promise<void> {
 
 export async function sendMagicLink(email: string, magicLinkUrl: string): Promise<void> {
   const text = `
-Olá! / Hello!
+Hello!
 
-Clique no link abaixo para entrar na sua conta Sunset Park:
 Click the link below to sign in to your Sunset Park account:
 
 ${magicLinkUrl}
 
-Este link expira em 1 hora.
 This link expires in 1 hour.
 
 ---
@@ -81,16 +79,13 @@ Sunset Park - playsunsetpark.com
 </head>
 <body>
   <div class="container">
-    <h2>Sunset Park - Magic Link</h2>
-    <p>Olá! / Hello!</p>
-    <p>Clique no botão abaixo para entrar na sua conta Sunset Park:<br>
-    Click the button below to sign in to your Sunset Park account:</p>
-    <a href="${magicLinkUrl}" class="button">Entrar / Sign In</a>
-    <p>Ou copie e cole este link no navegador:<br>
-    Or copy and paste this link in your browser:</p>
+    <h2>Sunset Park - Sign In Link</h2>
+    <p>Hello!</p>
+    <p>Click the button below to sign in to your Sunset Park account:</p>
+    <a href="${magicLinkUrl}" class="button">Sign In</a>
+    <p>Or copy and paste this link in your browser:</p>
     <p><code>${magicLinkUrl}</code></p>
-    <p>Este link expira em 1 hora.<br>
-    This link expires in 1 hour.</p>
+    <p>This link expires in 1 hour.</p>
     <div class="footer">
       Sunset Park - playsunsetpark.com
     </div>
@@ -101,15 +96,15 @@ Sunset Park - playsunsetpark.com
 
   await sendEmail({
     to: email,
-    subject: "Sunset Park - Link de acesso / Sign in link",
+    subject: "Sunset Park - Sign in link",
     text,
     html,
   });
 }
 
 /**
- * Caixa de entrada que recebe o email: `ana+1@` e `ana+2@` chegam no mesmo lugar, e no
- * Gmail os pontos não contam. Só para o limite; o cadastro usa o endereço digitado.
+ * Inbox that receives the email: `ana+1@` and `ana+2@` go to the same place, and in
+ * Gmail dots don't count. Only for rate limiting; registration uses the typed address.
  */
 export function inboxKey(email: string): string {
   const [local, domain] = [email.slice(0, email.lastIndexOf("@")), email.slice(email.lastIndexOf("@") + 1)];

@@ -115,7 +115,7 @@ export default function SunsetPassModal({
             <div className="text-4xl mb-2">🤠</div>
             <h3 className="font-semibold text-gold mb-1">{t("pass.features.hats", locale)}</h3>
             <p className="text-sm text-sand/80">
-              {locale === "pt" ? "Chapéu de xerife, bandana e cowboy" : "Sheriff, bandana, and cowboy hats"}
+              Sheriff, bandana, and cowboy hats
             </p>
           </div>
 
@@ -123,7 +123,7 @@ export default function SunsetPassModal({
             <div className="text-4xl mb-2">🎨</div>
             <h3 className="font-semibold text-gold mb-1">{t("pass.features.colors", locale)}</h3>
             <p className="text-sm text-sand/80">
-              {locale === "pt" ? "Cores douradas e prateadas exclusivas" : "Exclusive gold and silver colors"}
+              Exclusive gold and silver colors
             </p>
           </div>
 
@@ -131,9 +131,7 @@ export default function SunsetPassModal({
             <div className="text-4xl mb-2">⭐</div>
             <h3 className="font-semibold text-gold mb-1">{t("pass.features.badge", locale)}</h3>
             <p className="text-sm text-sand/80">
-              {locale === "pt"
-                ? "Distintivo de apoiador visível no lobby"
-                : "Supporter badge visible in the lobby"}
+              Supporter badge visible in the lobby
             </p>
           </div>
 
@@ -141,7 +139,7 @@ export default function SunsetPassModal({
             <div className="text-4xl mb-2">🔒</div>
             <h3 className="font-semibold text-gold mb-1">{t("pass.features.privateRooms", locale)}</h3>
             <p className="text-sm text-sand/80">
-              {locale === "pt" ? "Salas privadas com nomes personalizados" : "Private rooms with custom names"}
+              Private rooms with custom names
             </p>
           </div>
         </div>
@@ -209,18 +207,14 @@ export default function SunsetPassModal({
                 ? "..."
                 : provider === "abacatepay"
                   ? t("pass.buy", locale)
-                  : provider === "stripe"
-                    ? t("pass.buyCard", locale)
-                    : locale === "pt"
-                      ? "Escolha a forma de pagamento"
-                      : "Choose payment method"}
+                : provider === "stripe"
+                  ? t("pass.buyCard", locale)
+                  : "Choose payment method"}
             </button>
 
             {!isAuthenticated && (
               <p className="text-center text-sm text-sand/60 mt-4">
-                {locale === "pt"
-                  ? "Você será solicitado a entrar com seu email"
-                  : "You'll be asked to sign in with your email"}
+                You&apos;ll be asked to sign in with your email
               </p>
             )}
 

@@ -9,8 +9,6 @@ export default function Footer() {
           <div>
             <h3 className="font-western text-gold text-lg mb-3">Sunset Park</h3>
             <p className="text-sm text-sand/80">
-              Jogo cooperativo online para 2 a 8 jogadores.
-              <br />
               Online co-op game for 2 to 8 players.
             </p>
           </div>
@@ -21,25 +19,25 @@ export default function Footer() {
             <ul className="space-y-2 text-sm">
               <li>
                 <Link href="/terms" className="hover:text-gold transition-colors">
-                  Termos de Uso / Terms of Use
+                  Terms of Use
                 </Link>
               </li>
               <li>
                 <Link href="/privacy" className="hover:text-gold transition-colors">
-                  Política de Privacidade / Privacy Policy
+                  Privacy Policy
                 </Link>
               </li>
               <li>
                 <Link href="/contact" className="hover:text-gold transition-colors">
-                  Contato / Contact
+                  Contact
                 </Link>
               </li>
             </ul>
           </div>
 
-          {/* Company details (required by Abacate Pay) */}
+          {/* Company details (required by payment processors) */}
           <div>
-            <h3 className="font-semibold text-gold mb-3">Empresa / Company</h3>
+            <h3 className="font-semibold text-gold mb-3">Company</h3>
             <p className="text-sm text-sand/80">
               <strong>CODEVERSE SERVICOS DE TECNOLOGIA ME LTDA</strong>
               <br />

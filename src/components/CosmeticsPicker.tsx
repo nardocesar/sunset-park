@@ -33,7 +33,7 @@ export default function CosmeticsPicker({ ownedCosmetics, equipped, locale, onEq
   return (
     <div className="bg-dusk/95 border-2 border-gold rounded-lg p-6">
       <h3 className="font-western text-2xl text-gold mb-4">
-        {locale === "pt" ? "Seus Cosméticos" : "Your Cosmetics"}
+        Your Cosmetics
       </h3>
 
       {/* Tabs */}
@@ -44,7 +44,7 @@ export default function CosmeticsPicker({ ownedCosmetics, equipped, locale, onEq
             activeTab === "hat" ? "bg-gold text-dusk" : "bg-plank text-sand border border-plank-edge"
           }`}
         >
-          🤠 {locale === "pt" ? "Chapéus" : "Hats"}
+          🤠 Hats
         </button>
         <button
           onClick={() => setActiveTab("color")}
@@ -52,7 +52,7 @@ export default function CosmeticsPicker({ ownedCosmetics, equipped, locale, onEq
             activeTab === "color" ? "bg-gold text-dusk" : "bg-plank text-sand border border-plank-edge"
           }`}
         >
-          🎨 {locale === "pt" ? "Cores" : "Colors"}
+          🎨 Colors
         </button>
         <button
           onClick={() => setActiveTab("trail")}
@@ -60,7 +60,7 @@ export default function CosmeticsPicker({ ownedCosmetics, equipped, locale, onEq
             activeTab === "trail" ? "bg-gold text-dusk" : "bg-plank text-sand border border-plank-edge"
           }`}
         >
-          ✨ {locale === "pt" ? "Rastros" : "Trails"}
+          ✨ Trails
         </button>
       </div>
 
@@ -77,7 +77,7 @@ export default function CosmeticsPicker({ ownedCosmetics, equipped, locale, onEq
           } ${isUpdating ? "opacity-50 cursor-not-allowed" : ""}`}
         >
           <div className="text-3xl mb-2">∅</div>
-          <div className="text-sm text-sand">{locale === "pt" ? "Nenhum" : "None"}</div>
+          <div className="text-sm text-sand">None</div>
         </button>
 
         {cosmetics.map((cosmetic) => {
@@ -98,11 +98,11 @@ export default function CosmeticsPicker({ ownedCosmetics, equipped, locale, onEq
               } ${isUpdating ? "opacity-50" : ""}`}
             >
               <div className="text-3xl mb-2">{cosmetic.type === "hat" ? "🤠" : cosmetic.type === "color" ? "🎨" : "✨"}</div>
-              <div className="text-sm text-sand">{locale === "pt" ? cosmetic.namePt : cosmetic.name}</div>
+              <div className="text-sm text-sand">{cosmetic.name}</div>
               {!owned && (
-                <div className="text-xs text-gold mt-1">🔒 {locale === "pt" ? "Sunset Pass" : "Sunset Pass"}</div>
+                <div className="text-xs text-gold mt-1">🔒 Sunset Pass</div>
               )}
-              {isEquipped && <div className="text-xs text-gold mt-1">✓ {locale === "pt" ? "Equipado" : "Equipped"}</div>}
+              {isEquipped && <div className="text-xs text-gold mt-1">✓ Equipped</div>}
             </button>
           );
         })}
@@ -110,9 +110,7 @@ export default function CosmeticsPicker({ ownedCosmetics, equipped, locale, onEq
 
       {ownedCosmetics.length === 0 && (
         <p className="text-center text-sand/60 mt-6">
-          {locale === "pt"
-            ? "Compre o Sunset Pass para desbloquear cosméticos exclusivos!"
-            : "Buy the Sunset Pass to unlock exclusive cosmetics!"}
+          Buy the Sunset Pass to unlock exclusive cosmetics!
         </p>
       )}
     </div>

@@ -8,14 +8,14 @@ import { cleanNick } from "@/net/protocol";
 import OnlineGame from "./OnlineGame";
 import RoomLobby from "./RoomLobby";
 
-/** Armazenamento do navegador não avisa mudanças nesta aba: só a leitura importa. */
+/** Browser storage doesn't notify changes in this tab: only reading matters. */
 const noSubscribe = () => () => {};
 
-/** /room/[code]: pede o apelido (se preciso), conecta e mostra o lobby. */
+/** /room/[code]: asks for nickname (if needed), connects and shows lobby. */
 export default function RoomScreen({ code }: { code: string }) {
-  // no servidor não há armazenamento: "" e null; no navegador, o que estiver salvo
+  // on server there's no storage: "" and null; on browser, whatever is saved
   const saved = useSyncExternalStore(noSubscribe, loadNick, () => "");
-  // veio da tela título, ou é F5 de quem já estava na sala: entra direto
+  // came from title screen, or F5 from someone already in room: enters directly
   const auto = useSyncExternalStore(
     noSubscribe,
     () => (cleanNick(saved) && (code === "NEW" || hasAutoJoin(code) || loadToken(code)) ? saved : null),
