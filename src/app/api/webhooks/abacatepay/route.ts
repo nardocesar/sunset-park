@@ -1,10 +1,12 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createHmac } from "crypto";
-import { purchases } from "@/db/schema";
+import { purchases, players } from "@/db/schema";
 import { eq } from "drizzle-orm";
 import { trackEvent } from "@/lib/analytics";
 import { payPurchase, undoPurchase } from "@/lib/entitlements";
 import { safeEqual } from "@/lib/requestGuard";
+import { sendOwnerNotification } from "@/lib/email";
+import { db } from "@/db";
 
 // Verify Abacate Pay webhook signature
 function verifyWebhookSignature(payload: string, signature: string, secret: string): boolean {
@@ -79,6 +81,24 @@ export async function POST(req: NextRequest) {
         currency: purchase.currency,
         amountCents: purchase.amountCents,
       });
+
+      // Fire-and-forget owner notification
+      (async () => {
+        try {
+          const [player] = await db.select().from(players).where(eq(players.id, purchase.playerId)).limit(1);
+          if (player) {
+            await sendOwnerNotification({
+              eventType: "payment",
+              amountCents: purchase.amountCents,
+              currency: purchase.currency,
+              provider: "abacatepay",
+              playerEmail: player.email,
+            });
+          }
+        } catch (error) {
+          console.error("Failed to send owner notification:", error);
+        }
+      })();
     }
 
     return NextResponse.json({ status: "ok" }, { status: 200 });
@@ -88,7 +108,27 @@ export async function POST(req: NextRequest) {
   if (eventType === "checkout.refunded" || eventType === "checkout.disputed") {
     const status = eventType === "checkout.refunded" ? "refunded" : "disputed";
     for (const { purchase, revoked } of await undoPurchase(eq(purchases.abacateCheckoutId, checkoutId), status, event)) {
-      if (revoked) console.log(`Revoked Sunset Pass from player ${purchase.playerId} (${status} via AbacatePay)`);
+      if (revoked) {
+        console.log(`Revoked Sunset Pass from player ${purchase.playerId} (${status} via AbacatePay)`);
+
+        // Fire-and-forget owner notification
+        (async () => {
+          try {
+            const [player] = await db.select().from(players).where(eq(players.id, purchase.playerId)).limit(1);
+            if (player) {
+              await sendOwnerNotification({
+                eventType: status === "refunded" ? "refund" : "dispute_opened",
+                amountCents: purchase.amountCents,
+                currency: purchase.currency,
+                provider: "abacatepay",
+                playerEmail: player.email,
+              });
+            }
+          } catch (error) {
+            console.error("Failed to send owner notification:", error);
+          }
+        })();
+      }
     }
     return NextResponse.json({ status: "ok" }, { status: 200 });
   }

@@ -17,8 +17,8 @@ const csp = [
   "object-src 'none'",
   "base-uri 'self'",
   "form-action 'self'",
-  // o jogo é embutido no itch.io; fora isso, ninguém põe a página num iframe
-  "frame-ancestors 'self' itch.io *.itch.io",
+  // o jogo é embutido no itch.io; HTML5 embeds vêm de *.itch.zone
+  "frame-ancestors 'self' itch.io *.itch.io *.itch.zone",
 ].join("; ");
 
 const securityHeaders = [
