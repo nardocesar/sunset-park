@@ -2,6 +2,7 @@ import { describe, it, expect } from "vitest";
 import { SOLO } from "./levels";
 import { parseLevel } from "./engine/level";
 import { createWorld, step, NO_INPUT, type PlayerInput } from "./engine/world";
+import { combineInput, readSoloInput } from "./input";
 
 describe("Solo level", () => {
   it("is solvable by one player", () => {
@@ -83,16 +84,18 @@ describe("Solo level", () => {
     const level = parseLevel(SOLO);
     const world = createWorld(level, 1);
     
-    const RIGHT: PlayerInput = { left: false, right: true, jump: false, down: false };
-    const JUMP_RIGHT: PlayerInput = { left: false, right: true, jump: true, down: false };
+    // Use actual keyboard.down Set like SoloGame does
+    const keyboard = { down: new Set<string>() };
+    const touch = { left: false, right: false, jump: false };
     
-    // Simulate continuous right movement with jumps
-    // This tests that keyboard input still works even with touch controls present
+    // Hold ArrowRight throughout
+    keyboard.down.add("ArrowRight");
+    
     for (let i = 0; i < 2000; i++) {
       const player = world.players[0];
       const playerCol = Math.floor(player.x / 16);
       
-      // Jump if approaching a gap or step
+      // Add jump key when needed
       const needsJump = 
         (playerCol >= 7 && playerCol <= 9) ||   // Gap at col 8
         (playerCol >= 12 && playerCol <= 14) ||  // Step at col 13
@@ -101,14 +104,26 @@ describe("Solo level", () => {
         (playerCol >= 31 && playerCol <= 33) ||  // Step at col 32
         (playerCol >= 35 && playerCol <= 37);    // Gap at col 36
       
-      const input = needsJump ? JUMP_RIGHT : RIGHT;
-      step(world, [input]);
+      if (needsJump) {
+        keyboard.down.add("ArrowUp");
+      } else {
+        keyboard.down.delete("ArrowUp");
+      }
+      
+      // Read via readSoloInput and combine with touch (like SoloGame)
+      const keyboardInput = readSoloInput(keyboard.down);
+      const finalInput = combineInput(keyboardInput, touch);
+      
+      // Assert ArrowRight stays in keyboard.down (not deleted by touch logic)
+      expect(keyboard.down.has("ArrowRight")).toBe(true);
+      
+      step(world, [finalInput]);
       
       if (world.status === "cleared") break;
       if (world.status !== "playing") break;
     }
     
-    // Verify keyboard-driven completion still works
+    // Verify keyboard-driven completion
     expect(world.status).toBe("cleared");
     expect(world.key.used).toBe(true);
   }, 10000);

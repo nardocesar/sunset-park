@@ -45,3 +45,16 @@ export function readSoloInput(down: Set<string>): PlayerInput {
   const read = (k: keyof PlayerInput) => KEYS[k].some((c) => down.has(c)) || pads.some((p) => p[k]);
   return { left: read("left"), right: read("right"), jump: read("jump"), down: read("down") };
 }
+
+/** Combine keyboard and touch inputs by ORing them (used by SoloGame and tests). */
+export function combineInput(
+  keyboard: PlayerInput,
+  touch: { left: boolean; right: boolean; jump: boolean }
+): PlayerInput {
+  return {
+    left: keyboard.left || touch.left,
+    right: keyboard.right || touch.right,
+    jump: keyboard.jump || touch.jump,
+    down: keyboard.down,
+  };
+}

@@ -5,7 +5,7 @@ import { sharedAudio } from "@/game/audio";
 import { VIEW_H, VIEW_W } from "@/game/engine/constants";
 import { parseLevel } from "@/game/engine/level";
 import { createWorld, resetWorld, step, type World } from "@/game/engine/world";
-import { createKeyboard, readSoloInput } from "@/game/input";
+import { combineInput, createKeyboard, readSoloInput } from "@/game/input";
 import { SOLO } from "@/game/levels";
 import { PLAYER_COLORS, render, type PlayerCosmetics } from "@/game/render";
 import { STEP_MS } from "@/net/clock";
@@ -73,13 +73,7 @@ export default function SoloGame({ onComplete }: Props) {
     const loop = (now: number) => {
       if (!document.hidden) {
         const input = readSoloInput(keyboard.down);
-        // OR touch input with keyboard input
-        const finalInput = {
-          left: input.left || touch.current.left,
-          right: input.right || touch.current.right,
-          jump: input.jump || touch.current.jump,
-          down: input.down,
-        };
+        const finalInput = combineInput(input, touch.current);
         step(world, [finalInput]);
         frame++;
 
