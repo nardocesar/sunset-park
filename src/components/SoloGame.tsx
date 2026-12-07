@@ -33,6 +33,9 @@ export default function SoloGame({ onComplete }: Props) {
   const [cleared, setCleared] = useState<{ timeMs: number } | null>(null);
   const [muted, setMuted] = useState(false);
   const [started, setStarted] = useState(false);
+  const [touchLeft, setTouchLeft] = useState(false);
+  const [touchRight, setTouchRight] = useState(false);
+  const [touchJump, setTouchJump] = useState(false);
   const def = SOLO;
 
   useEffect(() => {
@@ -52,8 +55,21 @@ export default function SoloGame({ onComplete }: Props) {
     let hudAt = 0;
     let raf = 0;
     let hasTrackedStart = false;
+    let hasCleared = false;
 
     const cosmetics: PlayerCosmetics[] = [{ hat: undefined, color: undefined, trail: false }];
+    
+    // Touch controls: inject into keyboard.down set
+    const updateTouchInput = () => {
+      if (touchLeft) keyboard.down.add("ArrowLeft");
+      else keyboard.down.delete("ArrowLeft");
+      
+      if (touchRight) keyboard.down.add("ArrowRight");
+      else keyboard.down.delete("ArrowRight");
+      
+      if (touchJump) keyboard.down.add("ArrowUp");
+      else keyboard.down.delete("ArrowUp");
+    };
 
     const onKey = (e: KeyboardEvent) => {
       audio.unlock();
@@ -70,6 +86,7 @@ export default function SoloGame({ onComplete }: Props) {
 
     const loop = (now: number) => {
       if (!document.hidden) {
+        updateTouchInput();
         const input = readSoloInput(keyboard.down);
         step(world, [input]);
         frame++;
@@ -83,6 +100,7 @@ export default function SoloGame({ onComplete }: Props) {
         for (const e of world.events) audio.play(e);
       }
 
+      window.__sunsetPark = { world };
       render(ctx, world, [0], cosmetics);
 
       if (now - hudAt > 200) {
@@ -90,7 +108,8 @@ export default function SoloGame({ onComplete }: Props) {
         setHud({ elapsed: world.frame * STEP_MS, resets: world.resets });
       }
 
-      if (world.status === "cleared" && !cleared) {
+      if (world.status === "cleared" && !hasCleared) {
+        hasCleared = true;
         const timeMs = Math.round(world.frame * STEP_MS);
         setCleared({ timeMs });
         trackClientEvent("solo_completed", { timeMs });
@@ -108,7 +127,7 @@ export default function SoloGame({ onComplete }: Props) {
       window.removeEventListener("keydown", onKey);
       delete window.__sunsetPark;
     };
-  }, [def, started, cleared, onComplete]);
+  }, [def, started, onComplete]);
 
   const toggleMute = () => {
     const audio = sharedAudio();
@@ -215,6 +234,43 @@ export default function SoloGame({ onComplete }: Props) {
           </li>
           <li>← → ↑ or WASD · R restart · M sound</li>
         </ul>
+
+        {/* Touch controls for mobile */}
+        <div className="flex gap-4 justify-center md:hidden mt-4">
+          <button
+            type="button"
+            onTouchStart={(e) => { e.preventDefault(); setTouchLeft(true); }}
+            onTouchEnd={(e) => { e.preventDefault(); setTouchLeft(false); }}
+            onMouseDown={() => setTouchLeft(true)}
+            onMouseUp={() => setTouchLeft(false)}
+            onMouseLeave={() => setTouchLeft(false)}
+            className="w-20 h-20 rounded-lg bg-plank border-2 border-plank-edge text-3xl text-sand active:bg-plank-edge select-none"
+          >
+            ←
+          </button>
+          <button
+            type="button"
+            onTouchStart={(e) => { e.preventDefault(); setTouchRight(true); }}
+            onTouchEnd={(e) => { e.preventDefault(); setTouchRight(false); }}
+            onMouseDown={() => setTouchRight(true)}
+            onMouseUp={() => setTouchRight(false)}
+            onMouseLeave={() => setTouchRight(false)}
+            className="w-20 h-20 rounded-lg bg-plank border-2 border-plank-edge text-3xl text-sand active:bg-plank-edge select-none"
+          >
+            →
+          </button>
+          <button
+            type="button"
+            onTouchStart={(e) => { e.preventDefault(); setTouchJump(true); }}
+            onTouchEnd={(e) => { e.preventDefault(); setTouchJump(false); }}
+            onMouseDown={() => setTouchJump(true)}
+            onMouseUp={() => setTouchJump(false)}
+            onMouseLeave={() => setTouchJump(false)}
+            className="w-20 h-20 rounded-lg bg-gold border-2 border-gold/50 text-xl text-dusk font-western active:bg-gold/90 select-none"
+          >
+            Jump
+          </button>
+        </div>
       </div>
     </main>
   );

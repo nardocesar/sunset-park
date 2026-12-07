@@ -18,7 +18,7 @@ function getLastModified(page: "home" | "terms" | "privacy" | "contact" | "solo"
   // Fallback: fixed dates per page
   const fixedDates: Record<string, string> = {
     home: "2024-12-01T00:00:00Z",
-    solo: "2024-12-07T00:00:00Z",
+    solo: "2026-12-07T00:00:00Z",
     terms: "2024-11-15T00:00:00Z",
     privacy: "2024-11-15T00:00:00Z",
     contact: "2024-11-15T00:00:00Z",

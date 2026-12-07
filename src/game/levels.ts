@@ -1649,23 +1649,30 @@ export const WORLDS: { name: string; levels: LevelDef[] }[] = [
 ];
 
 // Solo level — designed for one player to introduce the game
+// Max jump clears 1 tile (16 px); 1-tile gaps are jumpable
 const SOLO_LEVEL: LevelDef = build(
   "Solo trail",
-  48,
+  52,
   ROWS,
   (g) => {
     // Single spawn point (player 1 only)
     g.set(2, FLOOR, "1");
-    // Simple platforming section with gaps
-    g.set(10, FLOOR, "#");
-    g.fill(14, 16, FLOOR - 1, FLOOR - 1);
-    // Key on a low platform
-    g.fill(20, 22, FLOOR - 2, FLOOR - 2);
-    g.set(21, FLOOR - 3, "K");
-    // Gap to cross
-    g.fill(28, 30, FLOOR, FLOOR);
-    // Final stretch to door
-    g.set(42, FLOOR, "D");
+    // First gap (1 tile)
+    g.fill(8, 8, FLOOR + 1, ROWS - 1, ".");
+    // Single-tile step up
+    g.set(13, FLOOR, "#");
+    // Another gap
+    g.fill(17, 17, FLOOR + 1, ROWS - 1, ".");
+    // Key on ground level - simple and guaranteed reachable
+    g.set(23, FLOOR, "K");
+    // Gap 
+    g.fill(27, 27, FLOOR + 1, ROWS - 1, ".");
+    // Single-tile step
+    g.set(32, FLOOR, "#");
+    // Final gap
+    g.fill(36, 36, FLOOR + 1, ROWS - 1, ".");
+    // Door
+    g.set(47, FLOOR, "D");
   },
 );
 
