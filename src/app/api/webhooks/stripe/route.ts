@@ -1,10 +1,11 @@
 import { NextRequest, NextResponse } from "next/server";
 import { constructWebhookEvent } from "@/lib/stripe";
 import { db } from "@/db";
-import { purchases } from "@/db/schema";
+import { purchases, players } from "@/db/schema";
 import { and, eq } from "drizzle-orm";
 import { trackEvent } from "@/lib/analytics";
 import { payPurchase, undoPurchase } from "@/lib/entitlements";
+import { sendOwnerNotification } from "@/lib/email";
 import Stripe from "stripe";
 
 export async function POST(req: NextRequest) {
@@ -53,6 +54,25 @@ export async function POST(req: NextRequest) {
         currency: purchase.currency,
         amountCents: purchase.amountCents,
       });
+
+      // Fire-and-forget owner notification
+      (async () => {
+        try {
+          const [player] = await db.select().from(players).where(eq(players.id, purchase.playerId)).limit(1);
+          if (player) {
+            await sendOwnerNotification({
+              eventType: "payment",
+              amountCents: purchase.amountCents,
+              currency: purchase.currency,
+              provider: "stripe",
+              playerEmail: player.email,
+              passGranted: true,
+            });
+          }
+        } catch (error) {
+          console.error("Failed to send owner notification:", error);
+        }
+      })();
     }
   }
 
@@ -61,6 +81,25 @@ export async function POST(req: NextRequest) {
     if (undone.length === 0) console.warn(`No paid purchase for payment intent ${paymentIntentId} (${status})`);
     for (const { purchase, revoked } of undone) {
       console.log(`Marked purchase ${purchase.id} as ${status}${revoked ? ", Sunset Pass revoked" : ""}`);
+
+      // Fire-and-forget owner notification
+      (async () => {
+        try {
+          const [player] = await db.select().from(players).where(eq(players.id, purchase.playerId)).limit(1);
+          if (player) {
+            await sendOwnerNotification({
+              eventType: status === "refunded" ? "refund" : "dispute",
+              amountCents: purchase.amountCents,
+              currency: purchase.currency,
+              provider: "stripe",
+              playerEmail: player.email,
+              passGranted: false,
+            });
+          }
+        } catch (error) {
+          console.error("Failed to send owner notification:", error);
+        }
+      })();
     }
   }
 
