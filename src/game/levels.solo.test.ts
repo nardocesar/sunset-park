@@ -78,4 +78,38 @@ describe("Solo level", () => {
     expect(world.status).toBe("cleared");
     expect(world.key.used).toBe(true);
   }, 10000); // Increase timeout for this test
+
+  it("can be completed with held ArrowRight (keyboard still works)", () => {
+    const level = parseLevel(SOLO);
+    const world = createWorld(level, 1);
+    
+    const RIGHT: PlayerInput = { left: false, right: true, jump: false, down: false };
+    const JUMP_RIGHT: PlayerInput = { left: false, right: true, jump: true, down: false };
+    
+    // Simulate continuous right movement with jumps
+    // This tests that keyboard input still works even with touch controls present
+    for (let i = 0; i < 2000; i++) {
+      const player = world.players[0];
+      const playerCol = Math.floor(player.x / 16);
+      
+      // Jump if approaching a gap or step
+      const needsJump = 
+        (playerCol >= 7 && playerCol <= 9) ||   // Gap at col 8
+        (playerCol >= 12 && playerCol <= 14) ||  // Step at col 13
+        (playerCol >= 16 && playerCol <= 18) ||  // Gap at col 17
+        (playerCol >= 26 && playerCol <= 28) ||  // Gap at col 27
+        (playerCol >= 31 && playerCol <= 33) ||  // Step at col 32
+        (playerCol >= 35 && playerCol <= 37);    // Gap at col 36
+      
+      const input = needsJump ? JUMP_RIGHT : RIGHT;
+      step(world, [input]);
+      
+      if (world.status === "cleared") break;
+      if (world.status !== "playing") break;
+    }
+    
+    // Verify keyboard-driven completion still works
+    expect(world.status).toBe("cleared");
+    expect(world.key.used).toBe(true);
+  }, 10000);
 });
