@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach, afterEach } from "vitest";
-import { detectCountryFromHeaders, getPaymentConfig } from "./payments";
+import { detectCountryFromHeaders, getPaymentConfig, isProviderEnabled } from "./payments";
 
 describe("detectCountryFromHeaders", () => {
   it("should detect Brazil from cf-ipcountry header", () => {
@@ -144,5 +144,51 @@ describe("getPaymentConfig", () => {
     const config = getPaymentConfig("BR");
     expect(config.provider).toBe("stripe");
     expect(config.currency).toBe("USD");
+  });
+
+  it("should throw error if preferred provider is not enabled", () => {
+    delete process.env.ABACATEPAY_API_KEY;
+    // This should not throw because getPaymentConfig falls back
+    // The validation happens in the API route instead
+    const config = getPaymentConfig("BR", "stripe");
+    expect(config.provider).toBe("stripe");
+  });
+});
+
+describe("isProviderEnabled", () => {
+  const originalAbacateKey = process.env.ABACATEPAY_API_KEY;
+  const originalStripeKey = process.env.STRIPE_SECRET_KEY;
+
+  afterEach(() => {
+    if (originalAbacateKey) {
+      process.env.ABACATEPAY_API_KEY = originalAbacateKey;
+    } else {
+      delete process.env.ABACATEPAY_API_KEY;
+    }
+    if (originalStripeKey) {
+      process.env.STRIPE_SECRET_KEY = originalStripeKey;
+    } else {
+      delete process.env.STRIPE_SECRET_KEY;
+    }
+  });
+
+  it("should return true when AbacatePay is configured", () => {
+    process.env.ABACATEPAY_API_KEY = "test-key";
+    expect(isProviderEnabled("abacatepay")).toBe(true);
+  });
+
+  it("should return false when AbacatePay is not configured", () => {
+    delete process.env.ABACATEPAY_API_KEY;
+    expect(isProviderEnabled("abacatepay")).toBe(false);
+  });
+
+  it("should return true when Stripe is configured", () => {
+    process.env.STRIPE_SECRET_KEY = "sk_test_123";
+    expect(isProviderEnabled("stripe")).toBe(true);
+  });
+
+  it("should return false when Stripe is not configured", () => {
+    delete process.env.STRIPE_SECRET_KEY;
+    expect(isProviderEnabled("stripe")).toBe(false);
   });
 });

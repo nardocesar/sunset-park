@@ -1,8 +1,12 @@
 import Title from "@/components/Title";
 import Footer from "@/components/Footer";
 import StructuredData from "@/components/StructuredData";
+import { isProviderEnabled } from "@/lib/payments";
 
 export default function Home() {
+  const abacateEnabled = isProviderEnabled("abacatepay");
+  const stripeEnabled = isProviderEnabled("stripe");
+  
   return (
     <>
       <StructuredData />
@@ -51,7 +55,7 @@ export default function Home() {
 
               <h3 className="text-2xl font-western text-gold">Gratuito com Sunset Pass opcional</h3>
               <p>
-                Todas as 65 fases são gratuitas para sempre. O Sunset Pass opcional (R$ 9,90 via Pix) adiciona
+                Todas as 65 fases são gratuitas para sempre. O Sunset Pass opcional {abacateEnabled ? "(R$ 9,90 via Pix)" : stripeEnabled ? "(US$ 4,99 com cartão)" : ""} adiciona
                 chapéus exclusivos, cores extras, distintivo de apoiador e salas privadas com nome personalizado.
               </p>
             </div>
@@ -98,7 +102,7 @@ export default function Home() {
 
               <h3 className="text-2xl font-western text-gold">Free with optional Sunset Pass</h3>
               <p>
-                All 65 levels are free forever. The optional Sunset Pass (R$ 9.90 via Pix) adds exclusive hats, extra
+                All 65 levels are free forever. The optional Sunset Pass {abacateEnabled ? "(R$ 9.90 via Pix)" : stripeEnabled ? "(US$ 4.99 with card)" : ""} adds exclusive hats, extra
                 colors, supporter badge, and private rooms with custom names.
               </p>
             </div>
