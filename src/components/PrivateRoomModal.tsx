@@ -10,19 +10,15 @@ interface Props {
 
 export default function PrivateRoomModal({ onClose, onCreate }: Props) {
   const [customName, setCustomName] = useState("");
-  const [locale] = useState(detectLocale);
   const isValid = customName.trim().length > 0 && customName.length <= 32;
 
   const t = {
-    title: locale === "pt" ? "Criar Sala Privada" : "Create Private Room",
-    description:
-      locale === "pt"
-        ? "Dê um nome personalizado à sua sala. Apenas membros com Sunset Pass podem criar salas privadas."
-        : "Give your room a custom name. Only Sunset Pass members can create private rooms.",
-    label: locale === "pt" ? "Nome da sala" : "Room name",
-    placeholder: locale === "pt" ? "Ex: Sala dos Amigos" : "e.g. Friends Room",
-    cancel: locale === "pt" ? "Cancelar" : "Cancel",
-    create: locale === "pt" ? "Criar" : "Create",
+    title: "Create Private Room",
+    description: "Give your room a custom name. Only Sunset Pass members can create private rooms.",
+    label: "Room name",
+    placeholder: "e.g. Friends Room",
+    cancel: "Cancel",
+    create: "Create",
   };
 
   return (

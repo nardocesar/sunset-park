@@ -155,11 +155,10 @@ export const translations = {
 } as const;
 
 export function detectLocale(): Locale {
-  if (typeof navigator === "undefined") return "pt";
-  const lang = navigator.language.toLowerCase();
-  return lang.startsWith("pt") ? "pt" : "en";
+  // Always return English as the single UI language
+  return "en";
 }
 
-export function t(key: keyof (typeof translations)["pt"], locale: Locale = "pt"): string {
+export function t(key: keyof (typeof translations)["pt"], locale: Locale = "en"): string {
   return translations[locale][key] || translations.en[key] || key;
 }

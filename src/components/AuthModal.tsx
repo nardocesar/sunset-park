@@ -68,7 +68,7 @@ export default function AuthModal({ isOpen, onClose, locale }: AuthModalProps) {
                 onChange={(e) => setEmail(e.target.value)}
                 required
                 className="w-full rounded border-2 border-plank-edge bg-plank px-3 py-2 text-sand placeholder:text-sand/40"
-                placeholder="você@exemplo.com / you@example.com"
+                placeholder="you@example.com"
               />
             </div>
 

@@ -2,10 +2,10 @@ import type { MetadataRoute } from "next";
 
 export default function manifest(): MetadataRoute.Manifest {
   return {
-    name: "Sunset Park - Jogo Cooperativo Online",
+    name: "Sunset Park - Free Online Co-op Game",
     short_name: "Sunset Park",
     description:
-      "Jogo de plataforma cooperativo online para 2 a 8 jogadores. Trabalhem juntos para resolver puzzles no Velho Oeste!",
+      "Free online co-op puzzle platformer for 2 to 8 players. Work together to solve puzzles in the Wild West!",
     start_url: "/",
     display: "standalone",
     background_color: "#1c1917",
