@@ -28,13 +28,12 @@ describe("sendOwnerNotification", () => {
       currency: "BRL",
       provider: "stripe",
       playerEmail: "player@example.com",
-      passGranted: true,
     });
 
     expect(warnSpy).toHaveBeenCalledWith("OWNER_NOTIFY_EMAIL is not set - skipping owner notification");
   });
 
-  it("includes all relevant details in notification", async () => {
+  it("handles successful payment notification", async () => {
     process.env.OWNER_NOTIFY_EMAIL = "owner@example.com";
     process.env.RESEND_API_KEY = undefined; // dev mode
 
@@ -46,51 +45,14 @@ describe("sendOwnerNotification", () => {
       currency: "USD",
       provider: "stripe",
       playerEmail: "player@example.com",
-      passGranted: true,
     });
 
-    // Check that notification was logged (dev mode)
     expect(logSpy).toHaveBeenCalledWith(expect.stringContaining("Payment Received"));
     expect(logSpy).toHaveBeenCalledWith(expect.stringContaining("USD 4.99"));
+    expect(logSpy).toHaveBeenCalledWith(expect.stringContaining("Sunset Pass granted"));
   });
 
-  it("handles refund notifications", async () => {
-    process.env.OWNER_NOTIFY_EMAIL = "owner@example.com";
-    process.env.RESEND_API_KEY = undefined;
-
-    const logSpy = vi.spyOn(console, "log");
-
-    await sendOwnerNotification({
-      eventType: "refund",
-      amountCents: 990,
-      currency: "BRL",
-      provider: "abacatepay",
-      playerEmail: "player@example.com",
-      passGranted: false,
-    });
-
-    expect(logSpy).toHaveBeenCalledWith(expect.stringContaining("Refund Processed"));
-  });
-
-  it("handles dispute notifications", async () => {
-    process.env.OWNER_NOTIFY_EMAIL = "owner@example.com";
-    process.env.RESEND_API_KEY = undefined;
-
-    const logSpy = vi.spyOn(console, "log");
-
-    await sendOwnerNotification({
-      eventType: "dispute",
-      amountCents: 499,
-      currency: "USD",
-      provider: "stripe",
-      playerEmail: "player@example.com",
-      passGranted: false,
-    });
-
-    expect(logSpy).toHaveBeenCalledWith(expect.stringContaining("Dispute Filed"));
-  });
-
-  it("includes error message when pass grant fails", async () => {
+  it("handles payment with grant error", async () => {
     process.env.OWNER_NOTIFY_EMAIL = "owner@example.com";
     process.env.RESEND_API_KEY = undefined;
 
@@ -102,10 +64,82 @@ describe("sendOwnerNotification", () => {
       currency: "BRL",
       provider: "stripe",
       playerEmail: "player@example.com",
-      passGranted: false,
       passGrantError: "Database connection timeout",
     });
 
-    expect(logSpy).toHaveBeenCalledWith(expect.stringContaining("Database connection timeout"));
+    expect(logSpy).toHaveBeenCalledWith(expect.stringContaining("Payment Received"));
+    expect(logSpy).toHaveBeenCalledWith(expect.stringContaining("grant failed: Database connection timeout"));
+  });
+
+  it("handles refund notification", async () => {
+    process.env.OWNER_NOTIFY_EMAIL = "owner@example.com";
+    process.env.RESEND_API_KEY = undefined;
+
+    const logSpy = vi.spyOn(console, "log");
+
+    await sendOwnerNotification({
+      eventType: "refund",
+      amountCents: 990,
+      currency: "BRL",
+      provider: "abacatepay",
+      playerEmail: "player@example.com",
+    });
+
+    expect(logSpy).toHaveBeenCalledWith(expect.stringContaining("Refund Processed"));
+    expect(logSpy).toHaveBeenCalledWith(expect.stringContaining("Sunset Pass revoked (refunded)"));
+  });
+
+  it("handles dispute opened notification", async () => {
+    process.env.OWNER_NOTIFY_EMAIL = "owner@example.com";
+    process.env.RESEND_API_KEY = undefined;
+
+    const logSpy = vi.spyOn(console, "log");
+
+    await sendOwnerNotification({
+      eventType: "dispute_opened",
+      amountCents: 499,
+      currency: "USD",
+      provider: "stripe",
+      playerEmail: "player@example.com",
+    });
+
+    expect(logSpy).toHaveBeenCalledWith(expect.stringContaining("Dispute Filed"));
+    expect(logSpy).toHaveBeenCalledWith(expect.stringContaining("Sunset Pass revoked (dispute)"));
+  });
+
+  it("handles dispute won notification", async () => {
+    process.env.OWNER_NOTIFY_EMAIL = "owner@example.com";
+    process.env.RESEND_API_KEY = undefined;
+
+    const logSpy = vi.spyOn(console, "log");
+
+    await sendOwnerNotification({
+      eventType: "dispute_won",
+      amountCents: 499,
+      currency: "USD",
+      provider: "stripe",
+      playerEmail: "player@example.com",
+    });
+
+    expect(logSpy).toHaveBeenCalledWith(expect.stringContaining("Dispute Won"));
+    expect(logSpy).toHaveBeenCalledWith(expect.stringContaining("Sunset Pass restored"));
+  });
+
+  it("handles dispute lost notification", async () => {
+    process.env.OWNER_NOTIFY_EMAIL = "owner@example.com";
+    process.env.RESEND_API_KEY = undefined;
+
+    const logSpy = vi.spyOn(console, "log");
+
+    await sendOwnerNotification({
+      eventType: "dispute_lost",
+      amountCents: 499,
+      currency: "USD",
+      provider: "stripe",
+      playerEmail: "player@example.com",
+    });
+
+    expect(logSpy).toHaveBeenCalledWith(expect.stringContaining("Dispute Lost"));
+    expect(logSpy).toHaveBeenCalledWith(expect.stringContaining("Sunset Pass remains revoked"));
   });
 });

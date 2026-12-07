@@ -114,12 +114,11 @@ export function inboxKey(email: string): string {
 }
 
 export interface OwnerNotificationParams {
-  eventType: "payment" | "refund" | "dispute";
+  eventType: "payment" | "refund" | "dispute_opened" | "dispute_won" | "dispute_lost";
   amountCents: number;
   currency: string;
   provider: "stripe" | "abacatepay";
   playerEmail: string;
-  passGranted: boolean;
   passGrantError?: string;
 }
 
@@ -132,13 +131,50 @@ export async function sendOwnerNotification(params: OwnerNotificationParams): Pr
   }
 
   const amount = (params.amountCents / 100).toFixed(2);
-  const eventEmoji = params.eventType === "payment" ? "💰" : params.eventType === "refund" ? "↩️" : "⚠️";
-  const eventName =
-    params.eventType === "payment" ? "Payment Received" : params.eventType === "refund" ? "Refund Processed" : "Dispute Filed";
 
-  const statusLine = params.passGranted
-    ? "✅ Sunset Pass granted successfully"
-    : `❌ Sunset Pass grant failed${params.passGrantError ? `: ${params.passGrantError}` : ""}`;
+  // Event-specific emoji, name, status
+  let eventEmoji: string;
+  let eventName: string;
+  let statusLine: string;
+  let statusClass: "success" | "error" | "warning";
+
+  switch (params.eventType) {
+    case "payment":
+      eventEmoji = "💰";
+      eventName = "Payment Received";
+      if (params.passGrantError) {
+        statusLine = `❌ Sunset Pass grant failed: ${params.passGrantError}`;
+        statusClass = "error";
+      } else {
+        statusLine = "✅ Sunset Pass granted";
+        statusClass = "success";
+      }
+      break;
+    case "refund":
+      eventEmoji = "↩️";
+      eventName = "Refund Processed";
+      statusLine = "🔓 Sunset Pass revoked (refunded)";
+      statusClass = "warning";
+      break;
+    case "dispute_opened":
+      eventEmoji = "⚠️";
+      eventName = "Dispute Filed";
+      statusLine = "🔓 Sunset Pass revoked (dispute)";
+      statusClass = "warning";
+      break;
+    case "dispute_won":
+      eventEmoji = "✅";
+      eventName = "Dispute Won";
+      statusLine = "🔒 Sunset Pass restored";
+      statusClass = "success";
+      break;
+    case "dispute_lost":
+      eventEmoji = "❌";
+      eventName = "Dispute Lost";
+      statusLine = "🔓 Sunset Pass remains revoked";
+      statusClass = "error";
+      break;
+  }
 
   const text = `
 ${eventEmoji} ${eventName}
@@ -168,6 +204,7 @@ Sunset Park - playsunsetpark.com
     .status { padding: 10px; border-radius: 4px; margin-top: 20px; }
     .status.success { background: #d1fae5; color: #065f46; }
     .status.error { background: #fee2e2; color: #991b1b; }
+    .status.warning { background: #fef3c7; color: #92400e; }
     .footer { margin-top: 40px; padding-top: 20px; border-top: 1px solid #ddd; font-size: 12px; color: #666; }
   </style>
 </head>
@@ -179,7 +216,7 @@ Sunset Park - playsunsetpark.com
       <div class="detail-row"><span class="label">Provider:</span> ${params.provider}</div>
       <div class="detail-row"><span class="label">Player:</span> ${params.playerEmail}</div>
     </div>
-    <div class="status ${params.passGranted ? "success" : "error"}">
+    <div class="status ${statusClass}">
       ${statusLine}
     </div>
     <div class="footer">

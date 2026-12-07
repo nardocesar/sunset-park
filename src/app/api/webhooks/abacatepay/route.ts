@@ -93,7 +93,6 @@ export async function POST(req: NextRequest) {
               currency: purchase.currency,
               provider: "abacatepay",
               playerEmail: player.email,
-              passGranted: true,
             });
           }
         } catch (error) {
@@ -109,26 +108,27 @@ export async function POST(req: NextRequest) {
   if (eventType === "checkout.refunded" || eventType === "checkout.disputed") {
     const status = eventType === "checkout.refunded" ? "refunded" : "disputed";
     for (const { purchase, revoked } of await undoPurchase(eq(purchases.abacateCheckoutId, checkoutId), status, event)) {
-      if (revoked) console.log(`Revoked Sunset Pass from player ${purchase.playerId} (${status} via AbacatePay)`);
+      if (revoked) {
+        console.log(`Revoked Sunset Pass from player ${purchase.playerId} (${status} via AbacatePay)`);
 
-      // Fire-and-forget owner notification
-      (async () => {
-        try {
-          const [player] = await db.select().from(players).where(eq(players.id, purchase.playerId)).limit(1);
-          if (player) {
-            await sendOwnerNotification({
-              eventType: status === "refunded" ? "refund" : "dispute",
-              amountCents: purchase.amountCents,
-              currency: purchase.currency,
-              provider: "abacatepay",
-              playerEmail: player.email,
-              passGranted: false,
-            });
+        // Fire-and-forget owner notification
+        (async () => {
+          try {
+            const [player] = await db.select().from(players).where(eq(players.id, purchase.playerId)).limit(1);
+            if (player) {
+              await sendOwnerNotification({
+                eventType: status === "refunded" ? "refund" : "dispute_opened",
+                amountCents: purchase.amountCents,
+                currency: purchase.currency,
+                provider: "abacatepay",
+                playerEmail: player.email,
+              });
+            }
+          } catch (error) {
+            console.error("Failed to send owner notification:", error);
           }
-        } catch (error) {
-          console.error("Failed to send owner notification:", error);
-        }
-      })();
+        })();
+      }
     }
     return NextResponse.json({ status: "ok" }, { status: 200 });
   }
