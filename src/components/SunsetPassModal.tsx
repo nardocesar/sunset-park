@@ -1,9 +1,14 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { t, type Locale } from "@/lib/i18n";
 
 type PaymentProvider = "abacatepay" | "stripe";
+
+interface ProvidersAvailability {
+  abacatepay: boolean;
+  stripe: boolean;
+}
 
 interface SunsetPassModalProps {
   isOpen: boolean;
@@ -25,6 +30,28 @@ export default function SunsetPassModal({
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [provider, setProvider] = useState<PaymentProvider | null>(null);
+  const [providersAvailable, setProvidersAvailable] = useState<ProvidersAvailability | null>(null);
+
+  useEffect(() => {
+    if (isOpen && !providersAvailable) {
+      fetch("/api/payments/providers")
+        .then((res) => res.json())
+        .then((data) => {
+          setProvidersAvailable(data);
+          // Auto-select provider if only one is available
+          if (data.stripe && !data.abacatepay) {
+            setProvider("stripe");
+          } else if (data.abacatepay && !data.stripe) {
+            setProvider("abacatepay");
+          }
+        })
+        .catch(() => {
+          // Fallback to assuming stripe is available
+          setProvidersAvailable({ abacatepay: false, stripe: true });
+          setProvider("stripe");
+        });
+    }
+  }, [isOpen, providersAvailable]);
 
   if (!isOpen) return null;
 
@@ -132,34 +159,46 @@ export default function SunsetPassModal({
             )}
 
             {/* Payment method selection */}
-            <div className="mb-6">
-              <h3 className="text-gold font-semibold mb-3 text-center">{t("pass.paymentMethod", locale)}</h3>
-              <div className="grid md:grid-cols-2 gap-4">
-                <button
-                  onClick={() => setProvider("abacatepay")}
-                  className={`rounded-lg border-2 p-4 transition-all ${
-                    provider === "abacatepay"
-                      ? "border-gold bg-gold/10"
-                      : "border-plank-edge bg-plank hover:border-gold/50"
-                  }`}
-                >
-                  <div className="text-2xl mb-1">🇧🇷</div>
-                  <div className="font-semibold text-sand">{t("pass.paymentPix", locale)}</div>
-                </button>
+            {providersAvailable && (providersAvailable.abacatepay || providersAvailable.stripe) && (
+              <div className="mb-6">
+                {providersAvailable.abacatepay && providersAvailable.stripe && (
+                  <h3 className="text-gold font-semibold mb-3 text-center">{t("pass.paymentMethod", locale)}</h3>
+                )}
+                <div className={`grid gap-4 ${providersAvailable.abacatepay && providersAvailable.stripe ? "md:grid-cols-2" : "grid-cols-1"}`}>
+                  {providersAvailable.abacatepay && (
+                    <button
+                      onClick={() => setProvider("abacatepay")}
+                      className={`rounded-lg border-2 p-4 transition-all ${
+                        provider === "abacatepay"
+                          ? "border-gold bg-gold/10"
+                          : "border-plank-edge bg-plank hover:border-gold/50"
+                      }`}
+                    >
+                      <div className="text-2xl mb-1">🇧🇷</div>
+                      <div className="font-semibold text-sand">{t("pass.paymentPix", locale)}</div>
+                    </button>
+                  )}
 
-                <button
-                  onClick={() => setProvider("stripe")}
-                  className={`rounded-lg border-2 p-4 transition-all ${
-                    provider === "stripe"
-                      ? "border-gold bg-gold/10"
-                      : "border-plank-edge bg-plank hover:border-gold/50"
-                  }`}
-                >
-                  <div className="text-2xl mb-1">💳</div>
-                  <div className="font-semibold text-sand">{t("pass.paymentCard", locale)}</div>
-                </button>
+                  {providersAvailable.stripe && (
+                    <button
+                      onClick={() => setProvider("stripe")}
+                      className={`rounded-lg border-2 p-4 transition-all ${
+                        provider === "stripe"
+                          ? "border-gold bg-gold/10"
+                          : "border-plank-edge bg-plank hover:border-gold/50"
+                      }`}
+                    >
+                      <div className="text-2xl mb-1">💳</div>
+                      <div className="font-semibold text-sand">
+                        {providersAvailable.abacatepay 
+                          ? t("pass.paymentCard", locale)
+                          : t("pass.paymentCardOnly", locale)}
+                      </div>
+                    </button>
+                  )}
+                </div>
               </div>
-            </div>
+            )}
 
             <button
               onClick={() => handleBuy()}

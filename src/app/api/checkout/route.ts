@@ -5,6 +5,7 @@ import {
   paymentsEnabled,
   getPaymentConfig,
   detectCountryFromHeaders,
+  isProviderEnabled,
   SUNSET_PASS_PRODUCT_ID,
   type PaymentProvider,
 } from "@/lib/payments";
@@ -52,6 +53,14 @@ export async function POST(req: NextRequest) {
     // Parse request body to get preferred provider (manual override)
     const body = await req.json().catch(() => ({}));
     const preferredProvider = body.provider as PaymentProvider | undefined;
+
+    // If a specific provider is requested, verify it's enabled
+    if (preferredProvider && !isProviderEnabled(preferredProvider)) {
+      return NextResponse.json(
+        { error: `Payment provider '${preferredProvider}' is not available` },
+        { status: 400 }
+      );
+    }
 
     // Detect country and determine payment config
     const country = detectCountryFromHeaders(req.headers);

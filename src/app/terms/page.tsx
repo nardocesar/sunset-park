@@ -1,5 +1,6 @@
 import { Metadata } from "next";
 import Link from "next/link";
+import { isProviderEnabled } from "@/lib/payments";
 
 export const metadata: Metadata = {
   title: "Termos de Uso / Terms of Use",
@@ -7,6 +8,9 @@ export const metadata: Metadata = {
 };
 
 export default function TermsPage() {
+  const abacateEnabled = isProviderEnabled("abacatepay");
+  const stripeEnabled = isProviderEnabled("stripe");
+  
   return (
     <div className="min-h-screen bg-gradient-to-b from-orange-100 to-orange-50 py-12 px-4">
       <div className="max-w-4xl mx-auto bg-white rounded-lg shadow-lg p-8">
@@ -43,8 +47,8 @@ export default function TermsPage() {
 
             <h3 className="text-xl font-semibold text-orange-800 mt-6">4. Compras e Pagamentos</h3>
             <p>
-              O Sunset Pass é uma compra única de R$ 9,90 que concede acesso a conteúdo cosmético. Pagamentos são
-              processados via Abacate Pay. Todas as vendas são finais, exceto conforme exigido por lei.
+              O Sunset Pass é uma compra única {abacateEnabled ? "de R$ 9,90" : stripeEnabled ? "de US$ 4,99" : ""} que concede acesso a conteúdo cosmético. Pagamentos são
+              processados {abacateEnabled ? "via Abacate Pay" : stripeEnabled ? "via Stripe" : "via processadores de pagamento terceirizados"}. Todas as vendas são finais, exceto conforme exigido por lei.
             </p>
 
             <h3 className="text-xl font-semibold text-orange-800 mt-6">5. Conduta do Usuário</h3>
@@ -113,8 +117,8 @@ export default function TermsPage() {
 
             <h3 className="text-xl font-semibold text-orange-800 mt-6">4. Purchases and Payments</h3>
             <p>
-              The Sunset Pass is a one-time purchase of R$ 9.90 that grants access to cosmetic content. Payments are
-              processed via Abacate Pay. All sales are final, except as required by law.
+              The Sunset Pass is a one-time purchase {abacateEnabled ? "of R$ 9.90" : stripeEnabled ? "of US$ 4.99" : ""} that grants access to cosmetic content. Payments are
+              processed {abacateEnabled ? "via Abacate Pay" : stripeEnabled ? "via Stripe" : "via third-party payment processors"}. All sales are final, except as required by law.
             </p>
 
             <h3 className="text-xl font-semibold text-orange-800 mt-6">5. User Conduct</h3>
