@@ -1,6 +1,7 @@
 import { db } from "@/db";
 import { pageviews } from "@/db/schema";
 import { createHash } from "node:crypto";
+import { isBot } from "@/lib/analytics";
 
 function getAnalyticsSalt(): string {
   return process.env.ANALYTICS_SALT || process.env.JWT_SECRET || "sunset-park-fallback";
@@ -18,25 +19,6 @@ function getDeviceType(userAgent: string | null): string {
   if (ua.includes("mobile") || ua.includes("android") || ua.includes("iphone")) return "mobile";
   if (ua.includes("tablet") || ua.includes("ipad")) return "tablet";
   return "desktop";
-}
-
-function isBot(userAgent: string | null): boolean {
-  if (!userAgent) return false;
-  const ua = userAgent.toLowerCase();
-  const botPatterns = [
-    "bot",
-    "crawler",
-    "spider",
-    "scraper",
-    "curl",
-    "wget",
-    "lighthouse",
-    "pagespeed",
-    "pingdom",
-    "uptimerobot",
-    "monitoring",
-  ];
-  return botPatterns.some((pattern) => ua.includes(pattern));
 }
 
 const MAX_PATH = 512;
