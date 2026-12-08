@@ -34,7 +34,16 @@ export default function SoloGame({ onComplete }: Props) {
   const [muted, setMuted] = useState(false);
   const [started, setStarted] = useState(false);
   const touch = useRef({ left: false, right: false, jump: false });
+  const trackedEvents = useRef({ opened: false, startClicked: false, started: false, completed: false });
   const def = SOLO;
+
+  // Track solo_opened when component mounts (once per page load)
+  useEffect(() => {
+    if (!trackedEvents.current.opened) {
+      trackedEvents.current.opened = true;
+      trackClientEvent("solo_opened");
+    }
+  }, []);
 
   useEffect(() => {
     if (!started) return;
@@ -79,7 +88,10 @@ export default function SoloGame({ onComplete }: Props) {
 
         // Track solo start once player gives input
         if (!hasTrackedStart && (finalInput.left || finalInput.right || finalInput.jump)) {
-          trackClientEvent("solo_started");
+          if (!trackedEvents.current.started) {
+            trackedEvents.current.started = true;
+            trackClientEvent("solo_started");
+          }
           hasTrackedStart = true;
         }
 
@@ -98,7 +110,10 @@ export default function SoloGame({ onComplete }: Props) {
         hasCleared = true;
         const timeMs = Math.round(world.frame * STEP_MS);
         setCleared({ timeMs });
-        trackClientEvent("solo_completed", { timeMs });
+        if (!trackedEvents.current.completed) {
+          trackedEvents.current.completed = true;
+          trackClientEvent("solo_completed", { timeMs });
+        }
         onComplete?.();
       }
 
@@ -134,7 +149,13 @@ export default function SoloGame({ onComplete }: Props) {
           </div>
           <button
             type="button"
-            onClick={() => setStarted(true)}
+            onClick={() => {
+              if (!trackedEvents.current.startClicked) {
+                trackedEvents.current.startClicked = true;
+                trackClientEvent("solo_start_clicked");
+              }
+              setStarted(true);
+            }}
             className="rounded bg-gold px-8 py-3 font-western text-2xl text-dusk hover:bg-gold/90"
           >
             Start
@@ -225,40 +246,40 @@ export default function SoloGame({ onComplete }: Props) {
         <div className="flex gap-4 justify-center md:hidden mt-4">
           <button
             type="button"
-            onTouchStart={(e) => { e.preventDefault(); touch.current.left = true; }}
-            onTouchEnd={(e) => { e.preventDefault(); touch.current.left = false; }}
-            onTouchCancel={(e) => { e.preventDefault(); touch.current.left = false; }}
+            onTouchStart={() => { touch.current.left = true; }}
+            onTouchEnd={() => { touch.current.left = false; }}
+            onTouchCancel={() => { touch.current.left = false; }}
             onMouseDown={() => { touch.current.left = true; }}
             onMouseUp={() => { touch.current.left = false; }}
             onMouseLeave={() => { touch.current.left = false; }}
             onPointerLeave={() => { touch.current.left = false; }}
-            className="w-20 h-20 rounded-lg bg-plank border-2 border-plank-edge text-3xl text-sand active:bg-plank-edge select-none"
+            className="w-20 h-20 rounded-lg bg-plank border-2 border-plank-edge text-3xl text-sand active:bg-plank-edge select-none touch-none"
           >
             ←
           </button>
           <button
             type="button"
-            onTouchStart={(e) => { e.preventDefault(); touch.current.right = true; }}
-            onTouchEnd={(e) => { e.preventDefault(); touch.current.right = false; }}
-            onTouchCancel={(e) => { e.preventDefault(); touch.current.right = false; }}
+            onTouchStart={() => { touch.current.right = true; }}
+            onTouchEnd={() => { touch.current.right = false; }}
+            onTouchCancel={() => { touch.current.right = false; }}
             onMouseDown={() => { touch.current.right = true; }}
             onMouseUp={() => { touch.current.right = false; }}
             onMouseLeave={() => { touch.current.right = false; }}
             onPointerLeave={() => { touch.current.right = false; }}
-            className="w-20 h-20 rounded-lg bg-plank border-2 border-plank-edge text-3xl text-sand active:bg-plank-edge select-none"
+            className="w-20 h-20 rounded-lg bg-plank border-2 border-plank-edge text-3xl text-sand active:bg-plank-edge select-none touch-none"
           >
             →
           </button>
           <button
             type="button"
-            onTouchStart={(e) => { e.preventDefault(); touch.current.jump = true; }}
-            onTouchEnd={(e) => { e.preventDefault(); touch.current.jump = false; }}
-            onTouchCancel={(e) => { e.preventDefault(); touch.current.jump = false; }}
+            onTouchStart={() => { touch.current.jump = true; }}
+            onTouchEnd={() => { touch.current.jump = false; }}
+            onTouchCancel={() => { touch.current.jump = false; }}
             onMouseDown={() => { touch.current.jump = true; }}
             onMouseUp={() => { touch.current.jump = false; }}
             onMouseLeave={() => { touch.current.jump = false; }}
             onPointerLeave={() => { touch.current.jump = false; }}
-            className="w-20 h-20 rounded-lg bg-gold border-2 border-gold/50 text-xl text-dusk font-western active:bg-gold/90 select-none"
+            className="w-20 h-20 rounded-lg bg-gold border-2 border-gold/50 text-xl text-dusk font-western active:bg-gold/90 select-none touch-none"
           >
             Jump
           </button>

@@ -16,6 +16,38 @@ describe("/api/analytics/track", () => {
     vi.clearAllMocks();
   });
 
+  it("accepts solo_opened event", async () => {
+    const request = new NextRequest("http://localhost:3000/api/analytics/track", {
+      method: "POST",
+      body: JSON.stringify({
+        event: "solo_opened",
+        metadata: {},
+      }),
+    });
+
+    const response = await POST(request);
+    const data = await response.json();
+
+    expect(response.status).toBe(200);
+    expect(data.success).toBe(true);
+  });
+
+  it("accepts solo_start_clicked event", async () => {
+    const request = new NextRequest("http://localhost:3000/api/analytics/track", {
+      method: "POST",
+      body: JSON.stringify({
+        event: "solo_start_clicked",
+        metadata: {},
+      }),
+    });
+
+    const response = await POST(request);
+    const data = await response.json();
+
+    expect(response.status).toBe(200);
+    expect(data.success).toBe(true);
+  });
+
   it("accepts solo_started event", async () => {
     const request = new NextRequest("http://localhost:3000/api/analytics/track", {
       method: "POST",
