@@ -122,6 +122,69 @@ export async function GET(request: NextRequest) {
       funnelCounts[event] = Number(result[0]?.count || 0);
     }
 
+    // Path breakdown: pageviews and uniques per path
+    const dailyPathStats = await db
+      .select({
+        path: pageviews.path,
+        pageviews: sql<number>`COUNT(*)`,
+        uniques: sql<number>`COUNT(DISTINCT ${pageviews.visitorHash})`,
+      })
+      .from(pageviews)
+      .where(gte(pageviews.createdAt, oneDayAgo))
+      .groupBy(pageviews.path)
+      .orderBy(sql`COUNT(*) DESC`);
+
+    const weeklyPathStats = await db
+      .select({
+        path: pageviews.path,
+        pageviews: sql<number>`COUNT(*)`,
+        uniques: sql<number>`COUNT(DISTINCT ${pageviews.visitorHash})`,
+      })
+      .from(pageviews)
+      .where(gte(pageviews.createdAt, sevenDaysAgo))
+      .groupBy(pageviews.path)
+      .orderBy(sql`COUNT(*) DESC`);
+
+    const monthlyPathStats = await db
+      .select({
+        path: pageviews.path,
+        pageviews: sql<number>`COUNT(*)`,
+        uniques: sql<number>`COUNT(DISTINCT ${pageviews.visitorHash})`,
+      })
+      .from(pageviews)
+      .where(gte(pageviews.createdAt, thirtyDaysAgo))
+      .groupBy(pageviews.path)
+      .orderBy(sql`COUNT(*) DESC`);
+
+    // Likely human visitors: those who executed client JS (fired page_view event)
+    // This filters out bots and prefetch requests that don't execute JavaScript
+    const dailyHumanVisitors = await db
+      .select({ count: sql<number>`COUNT(DISTINCT ${analyticsEvents.visitorHash})` })
+      .from(analyticsEvents)
+      .where(and(
+        gte(analyticsEvents.createdAt, oneDayAgo),
+        sql`${analyticsEvents.eventName} = 'page_view'`,
+        isNotNull(analyticsEvents.visitorHash)
+      ));
+
+    const weeklyHumanVisitors = await db
+      .select({ count: sql<number>`COUNT(DISTINCT ${analyticsEvents.visitorHash})` })
+      .from(analyticsEvents)
+      .where(and(
+        gte(analyticsEvents.createdAt, sevenDaysAgo),
+        sql`${analyticsEvents.eventName} = 'page_view'`,
+        isNotNull(analyticsEvents.visitorHash)
+      ));
+
+    const monthlyHumanVisitors = await db
+      .select({ count: sql<number>`COUNT(DISTINCT ${analyticsEvents.visitorHash})` })
+      .from(analyticsEvents)
+      .where(and(
+        gte(analyticsEvents.createdAt, thirtyDaysAgo),
+        sql`${analyticsEvents.eventName} = 'page_view'`,
+        isNotNull(analyticsEvents.visitorHash)
+      ));
+
     return NextResponse.json({
       period: {
         daily: { from: oneDayAgo.toISOString(), to: now.toISOString() },
@@ -137,6 +200,28 @@ export async function GET(request: NextRequest) {
         daily: Number(dailyPageviews[0]?.count || 0),
         weekly: Number(weeklyPageviews[0]?.count || 0),
         monthly: Number(monthlyPageviews[0]?.count || 0),
+      },
+      humanVisitors: {
+        daily: Number(dailyHumanVisitors[0]?.count || 0),
+        weekly: Number(weeklyHumanVisitors[0]?.count || 0),
+        monthly: Number(monthlyHumanVisitors[0]?.count || 0),
+      },
+      byPath: {
+        daily: dailyPathStats.map((p) => ({
+          path: p.path,
+          pageviews: Number(p.pageviews),
+          uniques: Number(p.uniques),
+        })),
+        weekly: weeklyPathStats.map((p) => ({
+          path: p.path,
+          pageviews: Number(p.pageviews),
+          uniques: Number(p.uniques),
+        })),
+        monthly: monthlyPathStats.map((p) => ({
+          path: p.path,
+          pageviews: Number(p.pageviews),
+          uniques: Number(p.uniques),
+        })),
       },
       topReferrers: topReferrers.map((r) => ({
         referrer: r.referrer,

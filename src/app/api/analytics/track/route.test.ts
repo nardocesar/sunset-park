@@ -16,6 +16,22 @@ describe("/api/analytics/track", () => {
     vi.clearAllMocks();
   });
 
+  it("accepts page_view event", async () => {
+    const request = new NextRequest("http://localhost:3000/api/analytics/track", {
+      method: "POST",
+      body: JSON.stringify({
+        event: "page_view",
+        metadata: { path: "/solo" },
+      }),
+    });
+
+    const response = await POST(request);
+    const data = await response.json();
+
+    expect(response.status).toBe(200);
+    expect(data.success).toBe(true);
+  });
+
   it("accepts solo_opened event", async () => {
     const request = new NextRequest("http://localhost:3000/api/analytics/track", {
       method: "POST",
