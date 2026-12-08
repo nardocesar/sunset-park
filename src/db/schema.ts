@@ -1,4 +1,4 @@
-import { boolean, integer, jsonb, pgTable, serial, text, timestamp, uniqueIndex, uuid } from "drizzle-orm/pg-core";
+import { boolean, index, integer, jsonb, pgTable, serial, text, timestamp, uniqueIndex, uuid } from "drizzle-orm/pg-core";
 
 export const levels = pgTable("levels", {
   id: serial("id").primaryKey(),
@@ -98,7 +98,10 @@ export const pageviews = pgTable("pageviews", {
   deviceType: text("device_type"),
   visitorHash: text("visitor_hash").notNull(),
   createdAt: timestamp("created_at").notNull().defaultNow(),
-});
+}, (t) => [
+  // Index for time-based queries (daily/weekly/monthly stats)
+  index("pageviews_created_at_idx").on(t.createdAt),
+]);
 
 // Analytics: game/funnel events
 export const analyticsEvents = pgTable("analytics_events", {
@@ -107,4 +110,7 @@ export const analyticsEvents = pgTable("analytics_events", {
   visitorHash: text("visitor_hash"),
   metadata: jsonb("metadata"),
   createdAt: timestamp("created_at").notNull().defaultNow(),
-});
+}, (t) => [
+  // Index for time-based queries (daily/weekly/monthly stats)
+  index("analytics_events_created_at_idx").on(t.createdAt),
+]);

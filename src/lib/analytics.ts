@@ -21,9 +21,11 @@ async function getVisitorHash(ip: string | null, userAgent: string | null, date:
   return hashHex.slice(0, 16);
 }
 
-function isBot(userAgent: string | null): boolean {
+export function isBot(userAgent: string | null): boolean {
   if (!userAgent) return false;
   const ua = userAgent.toLowerCase();
+  
+  // Known bot patterns
   const botPatterns = [
     "bot",
     "crawler",
@@ -36,8 +38,35 @@ function isBot(userAgent: string | null): boolean {
     "pingdom",
     "uptimerobot",
     "monitoring",
+    "ahrefs",
+    "serpstat",
+    "semrush",
+    "mj12bot",
+    "dotbot",
+    "blexbot",
+    "petalbot",
+    "bytespider",
+    "yandexbot",
+    "bingbot",
+    "slurp",
+    "duckduckbot",
   ];
-  return botPatterns.some((pattern) => ua.includes(pattern));
+  
+  if (botPatterns.some((pattern) => ua.includes(pattern))) {
+    return true;
+  }
+  
+  // Suspicious old/fake user agents
+  if (ua.includes("msie 6.0") || ua.includes("msie 5.5")) {
+    return true;
+  }
+  
+  // Fake mobile UAs from cloud scanners (e.g., Tencent with 'iPhone OS 13_2_3')
+  if (ua.includes("iphone os 13_2_3")) {
+    return true;
+  }
+  
+  return false;
 }
 
 const MAX_META_KEYS = 8;

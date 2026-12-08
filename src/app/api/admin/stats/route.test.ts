@@ -109,12 +109,24 @@ describe("/api/admin/stats", () => {
 
     expect(response.status).toBe(200);
 
-    // Check byPath has the right structure
-    expect(data.byPath).toHaveProperty("daily");
-    expect(data.byPath).toHaveProperty("weekly");
-    expect(data.byPath).toHaveProperty("monthly");
-    expect(Array.isArray(data.byPath.daily)).toBe(true);
-    expect(Array.isArray(data.byPath.weekly)).toBe(true);
-    expect(Array.isArray(data.byPath.monthly)).toBe(true);
+    // Check byPath has server and human breakdown
+    expect(data.byPath).toHaveProperty("server");
+    expect(data.byPath).toHaveProperty("human");
+    
+    // Server stats
+    expect(data.byPath.server).toHaveProperty("daily");
+    expect(data.byPath.server).toHaveProperty("weekly");
+    expect(data.byPath.server).toHaveProperty("monthly");
+    expect(Array.isArray(data.byPath.server.daily)).toBe(true);
+    expect(Array.isArray(data.byPath.server.weekly)).toBe(true);
+    expect(Array.isArray(data.byPath.server.monthly)).toBe(true);
+    
+    // Human stats
+    expect(data.byPath.human).toHaveProperty("daily");
+    expect(data.byPath.human).toHaveProperty("weekly");
+    expect(data.byPath.human).toHaveProperty("monthly");
+    expect(Array.isArray(data.byPath.human.daily)).toBe(true);
+    expect(Array.isArray(data.byPath.human.weekly)).toBe(true);
+    expect(Array.isArray(data.byPath.human.monthly)).toBe(true);
   });
 });

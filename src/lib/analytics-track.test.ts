@@ -1,6 +1,7 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { trackPageview } from "./analytics-track";
 import { db } from "@/db";
+import { isBot } from "@/lib/analytics";
 
 vi.mock("@/db", () => ({
   db: {
@@ -9,6 +10,15 @@ vi.mock("@/db", () => ({
     })),
   },
 }));
+
+// Mock isBot with actual implementation
+vi.mock("@/lib/analytics", async () => {
+  const actual = await vi.importActual<typeof import("@/lib/analytics")>("@/lib/analytics");
+  return {
+    ...actual,
+    // Keep the actual isBot implementation
+  };
+});
 
 describe("trackPageview", () => {
   beforeEach(() => {

@@ -1,6 +1,7 @@
 import { db } from "@/db";
 import { pageviews } from "@/db/schema";
 import { createHash } from "node:crypto";
+import { isBot } from "@/lib/analytics";
 
 function getAnalyticsSalt(): string {
   return process.env.ANALYTICS_SALT || process.env.JWT_SECRET || "sunset-park-fallback";
@@ -18,54 +19,6 @@ function getDeviceType(userAgent: string | null): string {
   if (ua.includes("mobile") || ua.includes("android") || ua.includes("iphone")) return "mobile";
   if (ua.includes("tablet") || ua.includes("ipad")) return "tablet";
   return "desktop";
-}
-
-function isBot(userAgent: string | null): boolean {
-  if (!userAgent) return false;
-  const ua = userAgent.toLowerCase();
-  
-  // Known bot patterns
-  const botPatterns = [
-    "bot",
-    "crawler",
-    "spider",
-    "scraper",
-    "curl",
-    "wget",
-    "lighthouse",
-    "pagespeed",
-    "pingdom",
-    "uptimerobot",
-    "monitoring",
-    "ahrefs",
-    "serpstat",
-    "semrush",
-    "mj12bot",
-    "dotbot",
-    "blexbot",
-    "petalbot",
-    "bytespider",
-    "yandexbot",
-    "bingbot",
-    "slurp",
-    "duckduckbot",
-  ];
-  
-  if (botPatterns.some((pattern) => ua.includes(pattern))) {
-    return true;
-  }
-  
-  // Suspicious old/fake user agents
-  if (ua.includes("msie 6.0") || ua.includes("msie 5.5")) {
-    return true;
-  }
-  
-  // Fake mobile UAs from cloud scanners (e.g., Tencent with 'iPhone OS 13_2_3')
-  if (ua.includes("iphone os 13_2_3")) {
-    return true;
-  }
-  
-  return false;
 }
 
 const MAX_PATH = 512;

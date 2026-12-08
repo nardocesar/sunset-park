@@ -1,25 +1,28 @@
 "use client";
 
 import { useEffect, useRef } from "react";
+import { usePathname } from "next/navigation";
 import { trackClientEvent } from "@/lib/trackClientEvent";
 
 /**
- * Client-side page view tracker that fires once per page load.
+ * Client-side page view tracker that fires once per route change.
  * This helps identify real human visitors who execute JavaScript,
  * filtering out bots and prefetch requests.
  */
 export function PageViewTracker() {
-  const tracked = useRef(false);
+  const pathname = usePathname();
+  const trackedPaths = useRef(new Set<string>());
 
   useEffect(() => {
-    if (!tracked.current) {
-      tracked.current = true;
+    // Track each unique path once per session
+    if (!trackedPaths.current.has(pathname)) {
+      trackedPaths.current.add(pathname);
       trackClientEvent("page_view", { 
-        path: window.location.pathname,
+        path: pathname,
         referrer: document.referrer || undefined,
       });
     }
-  }, []);
+  }, [pathname]);
 
   return null;
 }
