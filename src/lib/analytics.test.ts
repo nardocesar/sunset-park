@@ -74,7 +74,7 @@ describe("cleanMetadata", () => {
   it("limits number of keys", () => {
     const many = Object.fromEntries(Array.from({ length: 20 }, (_, i) => [`key${i}`, i]));
     const result = cleanMetadata(many);
-    expect(Object.keys(result || {}).length).toBeLessThanOrEqual(8);
+    expect(Object.keys(result || {}).length).toBe(8);
   });
 
   it("filters out invalid types", () => {
