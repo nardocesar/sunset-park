@@ -9,7 +9,6 @@ describe("IndexNow", () => {
     fetchSpy = vi.spyOn(global, "fetch").mockResolvedValue(
       new Response(null, { status: 200 })
     );
-    process.env.INDEXNOW_KEY = "test-key-123";
     process.env.SITE_URL = "https://playsunsetpark.com";
   });
 
@@ -19,9 +18,10 @@ describe("IndexNow", () => {
   });
 
   describe("getSitemapUrls", () => {
-    it("returns all sitemap URLs", () => {
+    it("derives URLs from actual sitemap", () => {
       const urls = getSitemapUrls();
 
+      // Should derive from sitemap.ts
       expect(urls).toContain("https://playsunsetpark.com");
       expect(urls).toContain("https://playsunsetpark.com/solo");
       expect(urls).toContain("https://playsunsetpark.com/terms");
@@ -30,22 +30,13 @@ describe("IndexNow", () => {
       expect(urls.length).toBe(5);
     });
 
-    it("uses SITE_URL from env", () => {
+    it("uses SITE_URL from sitemap", () => {
       process.env.SITE_URL = "https://example.com";
 
       const urls = getSitemapUrls();
 
-      expect(urls).toContain("https://example.com");
-      expect(urls).toContain("https://example.com/solo");
-    });
-
-    it("falls back to localhost", () => {
-      delete process.env.SITE_URL;
-
-      const urls = getSitemapUrls();
-
-      expect(urls).toContain("http://localhost:3000");
-      expect(urls).toContain("http://localhost:3000/solo");
+      // Should use SITE_URL from sitemap function
+      expect(urls.some(url => url.startsWith("https://example.com"))).toBe(true);
     });
   });
 
@@ -67,8 +58,8 @@ describe("IndexNow", () => {
 
       const callBody = JSON.parse(fetchSpy.mock.calls[0][1]?.body as string);
       expect(callBody.host).toBe("playsunsetpark.com");
-      expect(callBody.key).toBe("test-key-123");
-      expect(callBody.keyLocation).toBe("https://playsunsetpark.com/test-key-123.txt");
+      expect(callBody.key).toBe("7c8f9a2e4b1d3f5a6c8e9b0d2f4a6c8e");
+      expect(callBody.keyLocation).toBe("https://playsunsetpark.com/7c8f9a2e4b1d3f5a6c8e9b0d2f4a6c8e.txt");
       expect(callBody.urlList).toEqual(urls);
     });
 

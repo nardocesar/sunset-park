@@ -1,10 +1,13 @@
+import sitemap from "@/app/sitemap";
+
 /**
  * IndexNow submission helper
  * https://www.indexnow.org/documentation
  */
 
 function getIndexNowKey(): string {
-  return process.env.INDEXNOW_KEY || "7c8f9a2e4b1d3f5a6c8e9b0d2f4a6c8e";
+  // Fixed key matching the static file in public/
+  return "7c8f9a2e4b1d3f5a6c8e9b0d2f4a6c8e";
 }
 
 function getSiteUrl(): string {
@@ -19,16 +22,9 @@ function isProduction(): boolean {
  * Get all URLs from sitemap
  */
 export function getSitemapUrls(): string[] {
-  const siteUrl = getSiteUrl();
-  
-  // Static URLs from sitemap
-  return [
-    siteUrl,
-    `${siteUrl}/solo`,
-    `${siteUrl}/terms`,
-    `${siteUrl}/privacy`,
-    `${siteUrl}/contact`,
-  ];
+  // Derive URLs from the real sitemap
+  const sitemapEntries = sitemap();
+  return sitemapEntries.map((entry) => entry.url);
 }
 
 /**

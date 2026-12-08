@@ -21,11 +21,6 @@ function shouldTrackPageview(request: NextRequest): boolean {
     return false;
   }
 
-  // Skip IndexNow key file (/<key>.txt)
-  if (pathname.endsWith(".txt") && pathname.split("/").length === 2) {
-    return false;
-  }
-
   const headers = request.headers;
   const accept = headers.get("accept") || "";
   const secFetchDest = headers.get("sec-fetch-dest");
