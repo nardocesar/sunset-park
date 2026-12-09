@@ -16,6 +16,87 @@ const SCALE = 3;
 
 const formatTime = (ms: number) => `${(ms / 1000).toFixed(2)} s`;
 
+/**
+ * Draw a subtle directional indicator pointing to the key (before collected) or door (after collected).
+ * Only shows when the target is off-screen.
+ */
+function drawDirectionalIndicator(ctx: CanvasRenderingContext2D, world: World) {
+  const player = world.players[0];
+  if (!player || player.cleared) return;
+
+  // Determine target: key if not used, door if key is used
+  const target = world.key.used
+    ? { x: world.level.door.x + 8, y: world.level.door.y + 8 } // Center of door
+    : { x: world.key.x + 4, y: world.key.y + 4 }; // Center of key
+
+  const cam = Math.round(world.cameraX);
+  const targetScreenX = target.x - cam;
+  const targetScreenY = VIEW_H - world.level.height + target.y;
+
+  // Check if target is on screen (with margin)
+  const margin = 16;
+  if (
+    targetScreenX >= margin &&
+    targetScreenX <= VIEW_W - margin &&
+    targetScreenY >= margin &&
+    targetScreenY <= VIEW_H - margin
+  ) {
+    return; // Target is visible, don't show indicator
+  }
+
+  // Calculate direction from player to target
+  const playerScreenX = player.x + player.w / 2 - cam;
+  const playerScreenY = VIEW_H - world.level.height + player.y + player.h / 2;
+
+  const dx = target.x - (player.x + player.w / 2);
+  const dy = target.y - (player.y + player.h / 2);
+  const angle = Math.atan2(dy, dx);
+
+  // Position indicator near screen edge
+  const edgeMargin = 12;
+  let indicatorX = playerScreenX;
+  let indicatorY = playerScreenY;
+
+  // Clamp to screen edges with margin
+  if (targetScreenX < margin) {
+    indicatorX = edgeMargin;
+    indicatorY = Math.max(edgeMargin, Math.min(VIEW_H - edgeMargin, playerScreenY));
+  } else if (targetScreenX > VIEW_W - margin) {
+    indicatorX = VIEW_W - edgeMargin;
+    indicatorY = Math.max(edgeMargin, Math.min(VIEW_H - edgeMargin, playerScreenY));
+  } else if (targetScreenY < margin) {
+    indicatorY = edgeMargin;
+    indicatorX = Math.max(edgeMargin, Math.min(VIEW_W - edgeMargin, playerScreenX));
+  } else if (targetScreenY > VIEW_H - margin) {
+    indicatorY = VIEW_H - edgeMargin;
+    indicatorX = Math.max(edgeMargin, Math.min(VIEW_W - edgeMargin, playerScreenX));
+  }
+
+  // Draw subtle pulsing arrow
+  ctx.save();
+  ctx.translate(indicatorX, indicatorY);
+  ctx.rotate(angle);
+
+  // Pulse effect based on frame
+  const pulse = 0.8 + 0.2 * Math.sin(world.frame * 0.1);
+  ctx.globalAlpha = 0.7 * pulse;
+
+  // Pixel-art style arrow (simple triangle)
+  ctx.fillStyle = world.key.used ? "#D4A574" : "#F4D03F"; // Gold-ish colors
+  ctx.strokeStyle = "#0E0A1E";
+  ctx.lineWidth = 0.5;
+
+  ctx.beginPath();
+  ctx.moveTo(6, 0);
+  ctx.lineTo(-2, -3);
+  ctx.lineTo(-2, 3);
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+
+  ctx.restore();
+}
+
 declare global {
   interface Window {
     __sunsetPark?: { world: World };
@@ -83,7 +164,7 @@ export default function SoloGame({ onComplete }: Props) {
       if (!document.hidden) {
         const input = readSoloInput(keyboard.down);
         const finalInput = combineInput(input, touch.current);
-        step(world, [finalInput]);
+        step(world, [finalInput], true); // true = solo mode (adjusted gravity)
         frame++;
 
         // Track solo start once player gives input
@@ -100,6 +181,9 @@ export default function SoloGame({ onComplete }: Props) {
 
       window.__sunsetPark = { world };
       render(ctx, world, [0], cosmetics);
+
+      // Draw directional indicator for solo mode
+      drawDirectionalIndicator(ctx, world);
 
       if (now - hudAt > 200) {
         hudAt = now;
@@ -143,10 +227,32 @@ export default function SoloGame({ onComplete }: Props) {
           <div className="text-sand space-y-4">
             <h1 className="font-western text-5xl text-gold">Try it solo</h1>
             <p className="text-lg max-w-2xl">
-              Learn the basics: grab the key and walk through the door. This is just a taste—the
-              real fun begins when you bring friends!
+              Grab the key, then reach the door!
             </p>
           </div>
+
+          {/* Controls section */}
+          <div className="bg-plank/30 rounded-lg p-6 max-w-md border border-plank-edge/30">
+            <h3 className="text-gold font-western text-xl mb-4">Controls</h3>
+            <div className="space-y-3 text-sand/90 text-left">
+              <div className="flex items-center gap-3">
+                <span className="font-mono bg-plank px-3 py-1 rounded text-sm">←→</span>
+                <span className="font-mono bg-plank px-3 py-1 rounded text-sm">A D</span>
+                <span className="flex-1">Move left/right</span>
+              </div>
+              <div className="flex items-center gap-3">
+                <span className="font-mono bg-plank px-3 py-1 rounded text-sm">↑</span>
+                <span className="font-mono bg-plank px-3 py-1 rounded text-sm">W</span>
+                <span className="font-mono bg-plank px-3 py-1 rounded text-sm">Space</span>
+                <span className="flex-1">Jump</span>
+              </div>
+              <div className="flex items-center gap-3 md:hidden">
+                <span className="text-2xl">📱</span>
+                <span className="flex-1">Touch buttons below</span>
+              </div>
+            </div>
+          </div>
+
           <button
             type="button"
             onClick={() => {
@@ -211,12 +317,15 @@ export default function SoloGame({ onComplete }: Props) {
                 <p className="text-dust">
                   65 levels of co-op puzzles await—invite someone to play together!
                 </p>
-                <div className="flex gap-3 justify-center pt-2">
+                <div className="flex flex-col gap-3 pt-2">
                   <Link
                     href="/"
-                    className="rounded bg-gold px-6 py-2 font-western text-lg text-dusk hover:bg-gold/90"
+                    onClick={() => {
+                      trackClientEvent("solo_coop_clicked");
+                    }}
+                    className="rounded bg-gold px-8 py-3 font-western text-xl text-dusk hover:bg-gold/90 transition-colors"
                   >
-                    Create room
+                    Play with a friend
                   </Link>
                   <button
                     type="button"

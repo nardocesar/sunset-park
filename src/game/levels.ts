@@ -1657,20 +1657,20 @@ const SOLO_LEVEL: LevelDef = build(
   (g) => {
     // Single spawn point (player 1 only)
     g.set(2, FLOOR, "1");
-    // First gap (1 tile)
-    g.fill(8, 8, FLOOR + 1, ROWS - 1, ".");
+    // First gap moved further from spawn (was x=8, now x=12) - gentler introduction
+    g.fill(12, 12, FLOOR + 1, ROWS - 1, ".");
     // Single-tile step up
-    g.set(13, FLOOR, "#");
+    g.set(17, FLOOR, "#");
     // Another gap
-    g.fill(17, 17, FLOOR + 1, ROWS - 1, ".");
+    g.fill(21, 21, FLOOR + 1, ROWS - 1, ".");
     // Key on ground level - simple and guaranteed reachable
-    g.set(23, FLOOR, "K");
+    g.set(27, FLOOR, "K");
     // Gap 
-    g.fill(27, 27, FLOOR + 1, ROWS - 1, ".");
+    g.fill(31, 31, FLOOR + 1, ROWS - 1, ".");
     // Single-tile step
-    g.set(32, FLOOR, "#");
+    g.set(36, FLOOR, "#");
     // Final gap
-    g.fill(36, 36, FLOOR + 1, ROWS - 1, ".");
+    g.fill(40, 40, FLOOR + 1, ROWS - 1, ".");
     // Door
     g.set(47, FLOOR, "D");
   },

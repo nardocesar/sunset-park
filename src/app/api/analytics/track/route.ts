@@ -6,7 +6,7 @@ import { ipLimiter } from "@/lib/requestGuard";
  * Só o que só o navegador sabe. Salas, fases, checkout e pagamento são registrados pelo
  * servidor; aceitá-los daqui deixaria forjar o funil.
  */
-const ALLOWED_EVENTS = ["page_view", "pass_clicked", "solo_opened", "solo_start_clicked", "solo_started", "solo_completed"];
+const ALLOWED_EVENTS = ["page_view", "pass_clicked", "solo_opened", "solo_start_clicked", "solo_started", "solo_completed", "solo_coop_clicked"];
 const MAX_BODY = 2048;
 /** Endpoint público que grava no banco: sem teto, um script enche a tabela. */
 const perIp = ipLimiter(60_000, 30);

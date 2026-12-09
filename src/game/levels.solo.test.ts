@@ -31,10 +31,10 @@ describe("Solo level", () => {
     const JUMP_RIGHT: PlayerInput = { left: false, right: true, jump: true, down: false };
     const JUMP: PlayerInput = { left: false, right: false, jump: true, down: false };
     
-    // Helper to run frames with input
+    // Helper to run frames with input (with solo mode physics)
     const run = (input: PlayerInput, frames: number) => {
       for (let i = 0; i < frames; i++) {
-        step(world, [input]);
+        step(world, [input], true);
         if (world.status === "cleared") return true;
       }
       return false;
@@ -49,17 +49,17 @@ describe("Solo level", () => {
       const player = world.players[0];
       const playerCol = Math.floor(player.x / 16);
       
-      // Jump if approaching a gap or step
+      // Jump if approaching a gap or step (updated positions after level redesign)
       const needsJump = 
-        (playerCol >= 7 && playerCol <= 9) ||   // Gap at col 8
-        (playerCol >= 12 && playerCol <= 14) ||  // Step at col 13
-        (playerCol >= 16 && playerCol <= 18) ||  // Gap at col 17
-        (playerCol >= 26 && playerCol <= 28) ||  // Gap at col 27
-        (playerCol >= 31 && playerCol <= 33) ||  // Step at col 32
-        (playerCol >= 35 && playerCol <= 37);    // Gap at col 36
+        (playerCol >= 11 && playerCol <= 13) ||  // Gap at col 12 (was 8)
+        (playerCol >= 16 && playerCol <= 18) ||  // Step at col 17 (was 13)
+        (playerCol >= 20 && playerCol <= 22) ||  // Gap at col 21 (was 17)
+        (playerCol >= 30 && playerCol <= 32) ||  // Gap at col 31 (was 27)
+        (playerCol >= 35 && playerCol <= 37) ||  // Step at col 36 (was 32)
+        (playerCol >= 39 && playerCol <= 41);    // Gap at col 40 (was 36)
       
       const input = needsJump ? JUMP_RIGHT : RIGHT;
-      step(world, [input]);
+      step(world, [input], true); // Use solo mode physics
       
       if (world.status === "cleared") break;
       if (world.status !== "playing") break; // Death
@@ -95,14 +95,14 @@ describe("Solo level", () => {
       const player = world.players[0];
       const playerCol = Math.floor(player.x / 16);
       
-      // Add jump key when needed
+      // Add jump key when needed (updated positions after level redesign)
       const needsJump = 
-        (playerCol >= 7 && playerCol <= 9) ||   // Gap at col 8
-        (playerCol >= 12 && playerCol <= 14) ||  // Step at col 13
-        (playerCol >= 16 && playerCol <= 18) ||  // Gap at col 17
-        (playerCol >= 26 && playerCol <= 28) ||  // Gap at col 27
-        (playerCol >= 31 && playerCol <= 33) ||  // Step at col 32
-        (playerCol >= 35 && playerCol <= 37);    // Gap at col 36
+        (playerCol >= 11 && playerCol <= 13) ||  // Gap at col 12 (was 8)
+        (playerCol >= 16 && playerCol <= 18) ||  // Step at col 17 (was 13)
+        (playerCol >= 20 && playerCol <= 22) ||  // Gap at col 21 (was 17)
+        (playerCol >= 30 && playerCol <= 32) ||  // Gap at col 31 (was 27)
+        (playerCol >= 35 && playerCol <= 37) ||  // Step at col 36 (was 32)
+        (playerCol >= 39 && playerCol <= 41);    // Gap at col 40 (was 36)
       
       if (needsJump) {
         keyboard.down.add("ArrowUp");
@@ -117,7 +117,8 @@ describe("Solo level", () => {
       // Assert ArrowRight stays in keyboard.down (not deleted by touch logic)
       expect(keyboard.down.has("ArrowRight")).toBe(true);
       
-      step(world, [finalInput]);
+      // Use solo mode physics (adjusted gravity)
+      step(world, [finalInput], true);
       
       if (world.status === "cleared") break;
       if (world.status !== "playing") break;
