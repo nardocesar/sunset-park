@@ -83,7 +83,7 @@ export default function SoloGame({ onComplete }: Props) {
       if (!document.hidden) {
         const input = readSoloInput(keyboard.down);
         const finalInput = combineInput(input, touch.current);
-        step(world, [finalInput]);
+        step(world, [finalInput], true); // true = solo mode (adjusted gravity)
         frame++;
 
         // Track solo start once player gives input
@@ -143,10 +143,32 @@ export default function SoloGame({ onComplete }: Props) {
           <div className="text-sand space-y-4">
             <h1 className="font-western text-5xl text-gold">Try it solo</h1>
             <p className="text-lg max-w-2xl">
-              Learn the basics: grab the key and walk through the door. This is just a taste—the
-              real fun begins when you bring friends!
+              Grab the key, then reach the door!
             </p>
           </div>
+
+          {/* Controls section */}
+          <div className="bg-plank/30 rounded-lg p-6 max-w-md border border-plank-edge/30">
+            <h3 className="text-gold font-western text-xl mb-4">Controls</h3>
+            <div className="space-y-3 text-sand/90 text-left">
+              <div className="flex items-center gap-3">
+                <span className="font-mono bg-plank px-3 py-1 rounded text-sm">←→</span>
+                <span className="font-mono bg-plank px-3 py-1 rounded text-sm">A D</span>
+                <span className="flex-1">Move left/right</span>
+              </div>
+              <div className="flex items-center gap-3">
+                <span className="font-mono bg-plank px-3 py-1 rounded text-sm">↑</span>
+                <span className="font-mono bg-plank px-3 py-1 rounded text-sm">W</span>
+                <span className="font-mono bg-plank px-3 py-1 rounded text-sm">Space</span>
+                <span className="flex-1">Jump</span>
+              </div>
+              <div className="flex items-center gap-3 md:hidden">
+                <span className="text-2xl">📱</span>
+                <span className="flex-1">Touch buttons below</span>
+              </div>
+            </div>
+          </div>
+
           <button
             type="button"
             onClick={() => {
@@ -211,12 +233,15 @@ export default function SoloGame({ onComplete }: Props) {
                 <p className="text-dust">
                   65 levels of co-op puzzles await—invite someone to play together!
                 </p>
-                <div className="flex gap-3 justify-center pt-2">
+                <div className="flex flex-col gap-3 pt-2">
                   <Link
                     href="/"
-                    className="rounded bg-gold px-6 py-2 font-western text-lg text-dusk hover:bg-gold/90"
+                    onClick={() => {
+                      trackClientEvent("solo_coop_clicked");
+                    }}
+                    className="rounded bg-gold px-8 py-3 font-western text-xl text-dusk hover:bg-gold/90 transition-colors"
                   >
-                    Create room
+                    🎮 Play with a friend
                   </Link>
                   <button
                     type="button"

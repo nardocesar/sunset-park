@@ -7,6 +7,9 @@ export const TILE = 16;
 // Observado: Game.SideAction (const no global-metadata.dat)
 export const GRAVITY = 0.65;
 export const GRAVITY_WEAK = 0.5;
+// Solo-specific: slightly higher gravity for less floaty jump (was 0.65, now 0.75)
+export const GRAVITY_SOLO = 0.75;
+export const GRAVITY_WEAK_SOLO = 0.58;
 export const GRAVITY_MAX = 19.5;
 export const AIR_RESISTIVITY = 0.98;
 export const JUMP_VELO = -5.1;

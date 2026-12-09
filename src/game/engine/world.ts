@@ -11,6 +11,8 @@ import {
   GRAVITY_MAX,
   GATE_SPEED,
   GRAVITY_WEAK,
+  GRAVITY_SOLO,
+  GRAVITY_WEAK_SOLO,
   JUMP_VELO,
   KEY_EXCLUDE_FRAMES,
   KEY_SIZE,
@@ -327,7 +329,7 @@ function countPushers(box: Box, dir: 1 | -1, ps: Player[], inputs: PlayerInput[]
   return counted.size;
 }
 
-export function step(world: World, inputs: PlayerInput[]) {
+export function step(world: World, inputs: PlayerInput[], isSolo = false) {
   world.events = [];
   if (world.status !== "playing") return;
   const emit = (e: GameEvent) => world.events.push(e);
@@ -402,7 +404,10 @@ export function step(world: World, inputs: PlayerInput[]) {
       emit("jump");
     }
     p.jumpHeld = input.jump;
-    const g = (input.jump && p.vy * gd < 0 ? GRAVITY_WEAK : GRAVITY) * p.scale;
+    // Solo mode: slightly higher gravity for less floaty jump
+    const baseGravity = isSolo ? GRAVITY_SOLO : GRAVITY;
+    const weakGravity = isSolo ? GRAVITY_WEAK_SOLO : GRAVITY_WEAK;
+    const g = (input.jump && p.vy * gd < 0 ? weakGravity : baseGravity) * p.scale;
     p.vy = gd > 0 ? Math.min(GRAVITY_MAX, p.vy + g) : Math.max(-GRAVITY_MAX, p.vy - g);
 
     // trampolim (JumpStandComponent.notifyJump): quem está em cima recebe a velocidade de lançamento
