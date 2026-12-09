@@ -44,7 +44,45 @@ function shouldTrackPageview(request: NextRequest): boolean {
   return true;
 }
 
+/**
+ * Strip trailing punctuation from URLs that came from text with trailing punctuation.
+ * Example: Reddit mobile apps link to /solo. (with period) -> redirect to /solo
+ */
+function shouldRedirectTrailingPunctuation(request: NextRequest): string | null {
+  const pathname = request.nextUrl.pathname;
+
+  // Skip API routes, Next.js internal routes, and files with real extensions
+  if (
+    pathname.startsWith("/api/") ||
+    pathname.startsWith("/_next/") ||
+    /\.[a-z0-9]+$/i.test(pathname) // Has a file extension like .txt, .json, .png
+  ) {
+    return null;
+  }
+
+  // Check for trailing punctuation: . , ) ! ? ; : and quotes (both encoded and unencoded)
+  // URL-encoded: %22 = " %27 = ' %28 = ( %29 = ) %2C = , %3A = : %3B = ; %3F = ?
+  const trailingPunctuation = /([.,)!?;:"']|%22|%27|%29|%2C|%3A|%3B|%3F)+$/i;
+  const match = pathname.match(trailingPunctuation);
+  if (match) {
+    const cleanPath = pathname.slice(0, -match[0].length);
+    // If we stripped everything (e.g. "/." -> "/"), keep the slash
+    return cleanPath || "/";
+  }
+
+  return null;
+}
+
 export async function proxy(request: NextRequest) {
+  // First check for trailing punctuation redirect
+  const cleanPath = shouldRedirectTrailingPunctuation(request);
+  if (cleanPath !== null) {
+    const url = request.nextUrl.clone();
+    url.pathname = cleanPath;
+    // Preserve query string
+    return NextResponse.redirect(url, 301);
+  }
+
   // cada GET de página grava uma linha: um IP martelando o site não enche a tabela
   if (shouldTrackPageview(request) && perIp(request.headers)) {
     const userAgent = request.headers.get("user-agent");
