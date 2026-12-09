@@ -1,10 +1,10 @@
 import { NO_INPUT, type PlayerInput } from "./engine/world";
 
-/** Teclas de um jogador: setas ou WASD. */
+/** Teclas de um jogador: setas, WASD, e Space para pular. */
 const KEYS: Record<keyof PlayerInput, string[]> = {
   left: ["ArrowLeft", "KeyA"],
   right: ["ArrowRight", "KeyD"],
-  jump: ["ArrowUp", "KeyW"],
+  jump: ["ArrowUp", "KeyW", "Space"],
   down: ["ArrowDown", "KeyS"],
 };
 
@@ -12,7 +12,10 @@ export function createKeyboard(target: Window) {
   const down = new Set<string>();
   const handled = new Set(Object.values(KEYS).flat());
   const onDown = (e: KeyboardEvent) => {
-    if (handled.has(e.code)) e.preventDefault();
+    // Don't capture keys when typing in an input or textarea
+    const el = e.target as HTMLElement;
+    const isTyping = el.tagName === "INPUT" || el.tagName === "TEXTAREA" || el.isContentEditable;
+    if (!isTyping && handled.has(e.code)) e.preventDefault();
     down.add(e.code);
   };
   const onUp = (e: KeyboardEvent) => down.delete(e.code);

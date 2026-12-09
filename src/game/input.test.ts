@@ -17,6 +17,13 @@ describe("entrada (um jogador por dispositivo)", () => {
     expect(readSoloInput(new Set(["ArrowUp", "ArrowDown"]))).toEqual({ left: false, right: false, jump: true, down: true });
   });
 
+  it("Space também pula (além de ArrowUp e W)", () => {
+    vi.stubGlobal("navigator", { getGamepads: () => [] });
+    expect(readSoloInput(new Set(["Space"]))).toEqual({ ...NONE, jump: true });
+    expect(readSoloInput(new Set(["ArrowUp"]))).toEqual({ ...NONE, jump: true });
+    expect(readSoloInput(new Set(["KeyW"]))).toEqual({ ...NONE, jump: true });
+  });
+
   it("controle: analógico, d-pad e botão A", () => {
     vi.stubGlobal("navigator", { getGamepads: () => [pad([-0.9], [])] });
     expect(readSoloInput(new Set())).toEqual({ ...NONE, left: true });

@@ -24,8 +24,8 @@ function drawDirectionalIndicator(ctx: CanvasRenderingContext2D, world: World) {
   const player = world.players[0];
   if (!player || player.cleared) return;
 
-  // Determine target: key if not used, door if key is used
-  const target = world.key.used
+  // Determine target: door if key is held or used, otherwise key
+  const target = world.key.holder !== null || world.key.used
     ? { x: world.level.door.x + 8, y: world.level.door.y + 8 } // Center of door
     : { x: world.key.x + 4, y: world.key.y + 4 }; // Center of key
 
@@ -82,7 +82,8 @@ function drawDirectionalIndicator(ctx: CanvasRenderingContext2D, world: World) {
   ctx.globalAlpha = 0.7 * pulse;
 
   // Pixel-art style arrow (simple triangle)
-  ctx.fillStyle = world.key.used ? "#D4A574" : "#F4D03F"; // Gold-ish colors
+  const pointingToDoor = world.key.holder !== null || world.key.used;
+  ctx.fillStyle = pointingToDoor ? "#D4A574" : "#F4D03F"; // Gold-ish colors
   ctx.strokeStyle = "#0E0A1E";
   ctx.lineWidth = 0.5;
 
@@ -248,7 +249,7 @@ export default function SoloGame({ onComplete }: Props) {
               </div>
               <div className="flex items-center gap-3 md:hidden">
                 <span className="text-2xl">📱</span>
-                <span className="flex-1">Touch buttons below</span>
+                <span className="flex-1">On-screen buttons appear when you start</span>
               </div>
             </div>
           </div>
