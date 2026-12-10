@@ -65,7 +65,7 @@ async function ObrigadoContent({ searchParams }: Props) {
   const state = await load(session_id);
 
   let title: string;
-  let lines: string[];
+  let lines: (string | React.ReactNode)[];
   if (state.kind === "paid" && state.product === "tip") {
     title = pt ? "Obrigado pela gorjeta!" : "Thanks for the tip!";
     lines = [pt ? "Seu apoio mantém o Sunset Park no ar." : "Your support keeps Sunset Park running."];

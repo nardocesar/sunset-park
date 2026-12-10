@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useState, useSyncExternalStore } from "react";
 import { hasAutoJoin, loadNick, loadToken, saveNick } from "@/client/nick";
 import { useRoom } from "@/client/useRoom";
+import { usePlayer } from "@/hooks/usePlayer";
 import { cleanNick } from "@/net/protocol";
 import OnlineGame from "./OnlineGame";
 import RoomLobby from "./RoomLobby";

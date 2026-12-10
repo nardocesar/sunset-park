@@ -116,6 +116,7 @@ export default function SoloGame({ onComplete }: Props) {
   const [cleared, setCleared] = useState<{ timeMs: number } | null>(null);
   const [muted, setMuted] = useState(false);
   const [started, setStarted] = useState(false);
+  const [locale, setLocale] = useState<Locale>("en");
   const touch = useRef({ left: false, right: false, jump: false });
   const trackedEvents = useRef({ opened: false, startClicked: false, started: false, completed: false });
   const def = SOLO;
@@ -126,6 +127,7 @@ export default function SoloGame({ onComplete }: Props) {
       trackedEvents.current.opened = true;
       trackClientEvent("solo_opened");
     }
+    setLocale(detectClientLocale());
   }, []);
 
   useEffect(() => {
