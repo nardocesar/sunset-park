@@ -29,6 +29,7 @@ function maskEmail(email: string): string {
 
 type State =
   | { kind: "invalid" }
+  | { kind: "expired" }
   | { kind: "processing"; email?: string }
   | { kind: "paid"; email?: string; product: string; founderNumber: number | null };
 
@@ -36,6 +37,7 @@ async function load(sessionId: string | undefined): Promise<State> {
   if (!sessionId || !/^cs_[A-Za-z0-9_]{10,200}$/.test(sessionId)) return { kind: "invalid" };
   try {
     const session = await getStripeClient().checkout.sessions.retrieve(sessionId);
+    if (session.status === "expired") return { kind: "expired" };
     const email = session.customer_details?.email ? maskEmail(session.customer_details.email) : undefined;
     const product = session.metadata?.product || "sunset_pass";
     if (session.payment_status !== "paid") return { kind: "processing", email };
@@ -88,6 +90,9 @@ async function ObrigadoContent({ searchParams }: Props) {
         : "As soon as the payment is confirmed, we will send the access link",
       state.email ? (pt ? `para ${state.email}.` : `to ${state.email}.`) : pt ? "para o e-mail do pagamento." : "to your payment email.",
     ];
+  } else if (state.kind === "expired") {
+    title = pt ? "Sessão expirada" : "Session expired";
+    lines = [pt ? "Este link de pagamento expirou. Volte para /apoie para fazer um novo." : "This payment link has expired. Go back to /apoie to create a new one."];
   } else {
     title = pt ? "Não encontramos este pagamento" : "We couldn't find this payment";
     lines = [pt ? "Se você pagou, escreva para contato@playsunsetpark.com." : "If you paid, write to contato@playsunsetpark.com."];

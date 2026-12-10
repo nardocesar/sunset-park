@@ -8,16 +8,7 @@ import { PRICING, FOUNDER_CAP, isFounderOpen, type Currency, detectCountryFromHe
 import { CheckoutButtons } from "./CheckoutButtons";
 import { PageTracking } from "./PageTracking";
 
-export const metadata = {
-  title: "Support Sunset Park",
-  description: "The game is free forever. Founder Pack: 3 exclusive hats, gold and silver colors, a dust trail and your Founder number.",
-  alternates: { canonical: "/apoie" },
-  openGraph: {
-    title: "Support Sunset Park - Founder Pack",
-    description: "Free co-op browser game. Founder Pack: exclusive hats, colors and trail.",
-    url: "/apoie",
-  },
-};
+// Note: metadata is static, page title set dynamically in component
 
 export default function ApoiePage() {
   return (
@@ -114,8 +105,12 @@ async function ApoieContent() {
     ],
   };
 
+  // Set dynamic title
+  const title = lang === "pt" ? "Apoie o Sunset Park" : "Support Sunset Park";
+
   return (
     <main className="min-h-screen bg-dusk p-4">
+      <title>{title}</title>
       <PageTracking />
       <div className="max-w-2xl mx-auto space-y-8 py-8">
         <h1 className="font-western text-4xl text-gold text-center">{content.title}</h1>
