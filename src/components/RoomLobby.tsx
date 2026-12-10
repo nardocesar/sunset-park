@@ -7,10 +7,10 @@ import { COWBOY_NAMES, PLAYER_COLORS } from "@/game/render";
 import type { ClientMsg, MemberView, RoomView } from "@/net/protocol";
 import Portrait from "./Portrait";
 
-type Props = { room: RoomView; you: string; send: (msg: ClientMsg) => void };
+type Props = { room: RoomView; you: string; send: (msg: ClientMsg) => void; hasSunsetPass?: boolean };
 
 /** Online lobby: each player chooses their cowboy; host picks level and starts. */
-export default function RoomLobby({ room, you, send }: Props) {
+export default function RoomLobby({ room, you, send, hasSunsetPass }: Props) {
   const me = room.members.find((m) => m.id === you);
   const isHost = me?.host ?? false;
   const host = room.members.find((m) => m.host);
@@ -48,6 +48,18 @@ export default function RoomLobby({ room, you, send }: Props) {
 
       {room.state !== "lobby" && (
         <p className="rounded bg-plank px-4 py-2 text-sm">A level is being played. You will join the next one.</p>
+      )}
+
+      {/* Show "Want a hat?" link if 2+ members and no Pass */}
+      {online >= 2 && !hasSunsetPass && (
+        <a
+          href="/apoie?src=lobby"
+          target="_blank"
+          rel="noopener noreferrer"
+          className="text-sm text-gold hover:underline"
+        >
+          Want a hat? →
+        </a>
       )}
 
       <ol className="grid w-full max-w-4xl grid-cols-2 gap-3 sm:grid-cols-4">

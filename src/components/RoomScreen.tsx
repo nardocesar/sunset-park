@@ -103,7 +103,8 @@ function Connected({ code, nick }: { code: string; nick: string }) {
       />
     );
   }
-  return <RoomLobby room={room} you={you} send={send} />;
+  const hasSunsetPass = me?.badge ?? false;
+  return <RoomLobby room={room} you={you} send={send} hasSunsetPass={hasSunsetPass} />;
 }
 
 function Shell({ children }: { children: React.ReactNode }) {

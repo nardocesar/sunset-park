@@ -282,7 +282,16 @@ export default function SoloGame({ onComplete }: Props) {
     <main className="flex min-h-screen items-center justify-center bg-dusk p-4">
       <div className="flex w-full max-w-[960px] flex-col gap-3">
         <div className="flex items-center justify-between text-sm text-sand">
-          <span className="font-western text-base text-gold">{def.name}</span>
+          <div className="flex items-center gap-3">
+            <span className="font-western text-base text-gold">{def.name}</span>
+            <Link
+              href="/apoie?src=solo_header"
+              onClick={() => trackClientEvent("pass_clicked", { placement: "solo_header" })}
+              className="text-xs text-dust hover:text-sand underline"
+            >
+              Support
+            </Link>
+          </div>
           <span className="flex items-center gap-3">
             <span className="tabular-nums">
               {formatTime(hud.elapsed)} · deaths {hud.resets}
@@ -327,6 +336,15 @@ export default function SoloGame({ onComplete }: Props) {
                     className="rounded bg-gold px-8 py-3 font-western text-xl text-dusk hover:bg-gold/90 transition-colors"
                   >
                     Play with a friend
+                  </Link>
+                  <Link
+                    href="/apoie?src=solo_clear"
+                    onClick={() => {
+                      trackClientEvent("pass_clicked", { placement: "solo_clear" });
+                    }}
+                    className="text-sm text-sand/70 hover:text-sand underline"
+                  >
+                    Enjoying it? Support the game →
                   </Link>
                   <button
                     type="button"

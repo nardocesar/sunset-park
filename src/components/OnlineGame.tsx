@@ -43,6 +43,8 @@ export default function OnlineGame({ start, you, isHost, nicks, cosmetics, send,
   const [cleared, setCleared] = useState<{ timeMs: number; bestMs: number | null } | null>(null);
   const [bestMs, setBestMs] = useState<number | null>(null);
   const [muted, setMuted] = useState(false);
+  const [clearsThisSession, setClearsThisSession] = useState(0);
+  const [showedSupportOnce, setShowedSupportOnce] = useState(false);
   const def = LEVELS.find((l) => l.slug === start.slug)!;
 
   useEffect(() => {
@@ -103,6 +105,7 @@ export default function OnlineGame({ start, you, isHost, nicks, cosmetics, send,
           break;
         case "cleared":
           setCleared({ timeMs: msg.timeMs, bestMs: msg.bestMs });
+          setClearsThisSession(prev => prev + 1);
           break;
       }
     });
@@ -211,6 +214,20 @@ export default function OnlineGame({ start, you, isHost, nicks, cosmetics, send,
                 {formatTime(cleared.timeMs)}
                 {cleared.bestMs !== null && ` · best ${formatTime(cleared.bestMs)}`}
               </p>
+              {clearsThisSession >= 2 && !showedSupportOnce && (
+                <a
+                  href="/apoie?src=online_clear"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  onClick={() => {
+                    setShowedSupportOnce(true);
+                    trackClientEvent("pass_clicked", { placement: "online_clear" });
+                  }}
+                  className="text-sm text-gold hover:underline"
+                >
+                  Enjoying it? Support the game →
+                </a>
+              )}
               <p className="text-sm text-dust">Back to the room in a few seconds…</p>
             </div>
           )}

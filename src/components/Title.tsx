@@ -15,6 +15,7 @@ import CosmeticsPicker from "./CosmeticsPicker";
 import PrivateRoomModal from "./PrivateRoomModal";
 import { trackClientEvent } from "@/lib/trackClientEvent";
 import type { CosmeticType } from "@/game/cosmetics";
+import FounderPackBanner from "./FounderPackBanner";
 
 const BG_SCALE = 4;
 /** Browser storage doesn't notify changes in this tab: only reading matters. */
@@ -101,6 +102,9 @@ export default function Title() {
           <div className="text-sm text-sand/80">Try it alone first—no account needed</div>
         </Link>
 
+        {/* Founder Pack promo banner */}
+        <FounderPackBanner />
+
         <div className="relative text-center text-sm text-dust">
           <span>or</span>
         </div>
@@ -186,16 +190,15 @@ export default function Title() {
             )}
 
             {process.env.NEXT_PUBLIC_PAYMENTS_ENABLED !== "false" && (
-              <button
-                type="button"
+              <Link
+                href="/apoie"
                 onClick={() => {
-                  trackClientEvent("pass_clicked");
-                  setShowPassModal(true);
+                  trackClientEvent("pass_clicked", { placement: "home_button" });
                 }}
-                className="w-full rounded bg-gold/20 border-2 border-gold px-4 py-2 font-western text-gold hover:bg-gold/30 transition-colors"
+                className="w-full rounded bg-gold/20 border-2 border-gold px-4 py-2 font-western text-gold hover:bg-gold/30 transition-colors text-center block"
               >
                 ⭐ Sunset Pass
-              </button>
+              </Link>
             )}
           </div>
         </form>

@@ -155,7 +155,12 @@ export const translations = {
 } as const;
 
 export function detectLocale(): Locale {
-  // Always return English as the single UI language
+  // Detect from browser language (hydration-safe)
+  if (typeof navigator !== "undefined" && navigator.language) {
+    if (navigator.language.toLowerCase().startsWith("pt")) {
+      return "pt";
+    }
+  }
   return "en";
 }
 
