@@ -92,7 +92,15 @@ async function ObrigadoContent({ searchParams }: Props) {
     ];
   } else if (state.kind === "expired") {
     title = pt ? "Sessão expirada" : "Session expired";
-    lines = [pt ? "Este link de pagamento expirou. Volte para /apoie para fazer um novo." : "This payment link has expired. Go back to /apoie to create a new one."];
+    lines = [
+      <>
+        {pt ? "Este link de pagamento expirou. " : "This payment link has expired. "}
+        <Link href="/apoie" className="text-gold hover:underline">
+          {pt ? "Voltar para /apoie" : "Go back to /apoie"}
+        </Link>
+        {pt ? " para fazer um novo." : " to create a new one."}
+      </>
+    ];
   } else {
     title = pt ? "Não encontramos este pagamento" : "We couldn't find this payment";
     lines = [pt ? "Se você pagou, escreva para contato@playsunsetpark.com." : "If you paid, write to contato@playsunsetpark.com."];

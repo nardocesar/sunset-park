@@ -1,22 +1,29 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import Link from "next/link";
 import { trackClientEvent } from "@/lib/trackClientEvent";
+import { detectClientLocale, t, type Locale } from "@/lib/i18n";
 
 const DISMISS_KEY = "founder_pack_banner_dismissed";
 const DISMISS_DURATION = 7 * 24 * 60 * 60 * 1000; // 7 days
 
 export default function FounderPackBanner() {
-  const [dismissed, setDismissed] = useState(() => {
-    if (typeof window === "undefined") return true;
+  const [dismissed, setDismissed] = useState(true);
+  const [locale, setLocale] = useState<Locale>("en");
+
+  useEffect(() => {
+    setLocale(detectClientLocale());
     const dismissedAt = localStorage.getItem(DISMISS_KEY);
     if (dismissedAt) {
       const dismissTime = parseInt(dismissedAt, 10);
-      return Date.now() - dismissTime < DISMISS_DURATION;
+      if (Date.now() - dismissTime < DISMISS_DURATION) {
+        setDismissed(true);
+        return;
+      }
     }
-    return false;
-  });
+    setDismissed(false);
+  }, []);
 
   const handleDismiss = () => {
     const now = Date.now();
@@ -41,10 +48,10 @@ export default function FounderPackBanner() {
         className="block pr-6 hover:opacity-80 transition-opacity"
       >
         <p className="text-gold font-western text-base">
-          Founder Pack: hats, gold colors and a Founder number
+          {t("pass.banner", locale).split(" - ")[0]}
         </p>
         <p className="text-sand/80 mt-1">
-          R$14.90 / US$3.99 until 20/12
+          {t("pass.banner", locale).split(" - ")[1]}
         </p>
       </Link>
     </div>

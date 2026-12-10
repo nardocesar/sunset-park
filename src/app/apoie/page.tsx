@@ -1,6 +1,7 @@
 import { Suspense } from "react";
 import { headers } from "next/headers";
 import Link from "next/link";
+import type { Metadata } from "next";
 import { db } from "@/db";
 import { purchases } from "@/db/schema";
 import { and, eq, sql } from "drizzle-orm";
@@ -8,7 +9,27 @@ import { PRICING, FOUNDER_CAP, isFounderOpen, type Currency, detectCountryFromHe
 import { CheckoutButtons } from "./CheckoutButtons";
 import { PageTracking } from "./PageTracking";
 
-// Note: metadata is static, page title set dynamically in component
+export async function generateMetadata(): Promise<Metadata> {
+  const headersList = await headers();
+  const acceptLanguage = headersList.get("accept-language") || "";
+  const isPT = acceptLanguage.toLowerCase().startsWith("pt");
+  
+  const title = isPT ? "Apoie o Sunset Park" : "Support Sunset Park";
+  const description = isPT
+    ? "Ajude a manter o jogo gratuito para sempre. Adquira o Pacote Fundador com chapéus exclusivos, cores extras e selo de apoiador."
+    : "Help keep the game free forever. Get the Founder Pack with exclusive hats, extra colors and supporter badge.";
+
+  return {
+    title,
+    description,
+    openGraph: {
+      title,
+      description,
+      type: "website",
+      url: "https://playsunsetpark.com/apoie",
+    },
+  };
+}
 
 export default function ApoiePage() {
   return (
@@ -53,6 +74,10 @@ async function ApoieContent() {
   const tips = PRICING.tips[currency];
   const tipFormatted = tips.map(t => currency === "BRL" ? `R$${t / 100}` : `$${t / 100}`);
 
+  const now = new Date();
+  const deadlineDate = new Date("2026-12-21T00:00:00Z");
+  const showDeadline = now < deadlineDate;
+  
   const content = lang === "pt" ? {
     title: "Apoie o Sunset Park",
     free: "O jogo é gratuito para sempre",
@@ -65,11 +90,11 @@ async function ApoieContent() {
     badge: "Selo de apoiador",
     founderNumber: `Fundador #${paidCount + 1}`,
     slotsLeft: founderOpen ? `${FOUNDER_CAP - paidCount} de ${FOUNDER_CAP} vagas restantes` : "Fundadores esgotados",
-    deadline: "até 20/12/2026",
-    pixButton: `Pagar com Pix ${priceFormatted}`,
-    cardButton: `Pagar com cartão ${priceFormatted}`,
+    deadline: showDeadline ? "até 20/12/2026" : "",
+    pixButton: lang === "pt" ? `Pagar com Pix R$ ${(price / 100).toFixed(2).replace('.', ',')}` : `Pay with Pix ${priceFormatted}`,
+    cardButton: lang === "pt" ? `Pagar com cartão R$ ${(price / 100).toFixed(2).replace('.', ',')}` : `Pay with card ${priceFormatted}`,
     tip: "Ou deixe uma gorjeta",
-    tipAmounts: tipFormatted,
+    tipAmounts: tipFormatted.map(t => t.replace('.', ',')),
     trust: "Confiança",
     trustItems: [
       "Desenvolvido por um único desenvolvedor",
@@ -90,7 +115,7 @@ async function ApoieContent() {
     badge: "Supporter badge",
     founderNumber: `Founder #${paidCount + 1}`,
     slotsLeft: founderOpen ? `${FOUNDER_CAP - paidCount} of ${FOUNDER_CAP} left` : "Founders sold out",
-    deadline: "until Dec 20, 2026",
+    deadline: showDeadline ? "until Dec 20, 2026" : "",
     pixButton: `Pay with Pix ${priceFormatted}`,
     cardButton: `Pay with card ${priceFormatted}`,
     tip: "Or leave a tip",
@@ -105,12 +130,8 @@ async function ApoieContent() {
     ],
   };
 
-  // Set dynamic title
-  const title = lang === "pt" ? "Apoie o Sunset Park" : "Support Sunset Park";
-
   return (
     <main className="min-h-screen bg-dusk p-4">
-      <title>{title}</title>
       <PageTracking />
       <div className="max-w-2xl mx-auto space-y-8 py-8">
         <h1 className="font-western text-4xl text-gold text-center">{content.title}</h1>
@@ -123,7 +144,10 @@ async function ApoieContent() {
         <div className="bg-plank/30 rounded-lg p-6 border border-plank-edge/30 space-y-4">
           <div>
             <h2 className="font-western text-2xl text-gold mb-2">{content.founderPack}</h2>
-            <p className="text-sm text-dust">{content.slotsLeft} · {content.deadline}</p>
+            <p className="text-sm text-dust">
+              {content.slotsLeft}
+              {content.deadline && ` · ${content.deadline}`}
+            </p>
           </div>
 
           <div className="space-y-2">

@@ -51,7 +51,7 @@ export default function PrivacyPage() {
             <ul className="list-disc ml-6">
               <li>Authenticate your account via magic link</li>
               <li>Process Sunset Pass purchases</li>
-              <li>Enable premium features (cosmetics, private rooms)</li>
+              <li>Enable premium features (cosmetics)</li>
               <li>Maintain and improve the service</li>
               <li>Communicate important changes to the game</li>
             </ul>

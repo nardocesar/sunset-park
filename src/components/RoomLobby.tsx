@@ -5,6 +5,8 @@ import { MAX_PLAYERS } from "@/game/engine/constants";
 import { LEVELS, WORLDS } from "@/game/levels";
 import { COWBOY_NAMES, PLAYER_COLORS } from "@/game/render";
 import type { ClientMsg, MemberView, RoomView } from "@/net/protocol";
+import { detectClientLocale, t, type Locale } from "@/lib/i18n";
+import { trackClientEvent } from "@/lib/trackClientEvent";
 import Portrait from "./Portrait";
 
 type Props = { room: RoomView; you: string; send: (msg: ClientMsg) => void; hasSunsetPass?: boolean };
@@ -17,6 +19,11 @@ export default function RoomLobby({ room, you, send, hasSunsetPass }: Props) {
   const online = room.members.filter((m) => m.online).length;
   const picked = LEVELS.find((l) => l.slug === room.slug);
   const [copied, setCopied] = useState(false);
+  const [locale, setLocale] = useState<Locale>("en");
+  
+  useEffect(() => {
+    setLocale(detectClientLocale());
+  }, []);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -56,9 +63,10 @@ export default function RoomLobby({ room, you, send, hasSunsetPass }: Props) {
           href="/apoie?src=lobby"
           target="_blank"
           rel="noopener noreferrer"
+          onClick={() => trackClientEvent("pass_clicked", { placement: "lobby" })}
           className="text-sm text-gold hover:underline"
         >
-          Want a hat? →
+          {t("pass.wantHat", locale)}
         </a>
       )}
 

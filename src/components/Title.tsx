@@ -8,7 +8,7 @@ import { VIEW_H, VIEW_W } from "@/game/engine/constants";
 import { drawBackground } from "@/game/render";
 import { CODE_RE, cleanNick } from "@/net/protocol";
 import { usePlayer } from "@/hooks/usePlayer";
-import { detectLocale } from "@/lib/i18n";
+import { detectClientLocale, type Locale } from "@/lib/i18n";
 import AuthModal from "./AuthModal";
 import SunsetPassModal from "./SunsetPassModal";
 import CosmeticsPicker from "./CosmeticsPicker";
@@ -29,8 +29,12 @@ export default function Title() {
   const nick = typed ?? saved;
   const [code, setCode] = useState("");
   const bgRef = useRef<HTMLCanvasElement>(null);
-  const [locale] = useState(detectLocale);
+  const [locale, setLocale] = useState<Locale>("en");
   const [showAuthModal, setShowAuthModal] = useState(false);
+  
+  useEffect(() => {
+    setLocale(detectClientLocale());
+  }, []);
   const [showPassModal, setShowPassModal] = useState(false);
   const [showCosmetics, setShowCosmetics] = useState(false);
   const [showPrivateRoomModal, setShowPrivateRoomModal] = useState(false);
@@ -139,7 +143,7 @@ export default function Title() {
               onClick={() => setShowPrivateRoomModal(true)}
               className="rounded border-2 border-gold px-4 py-2 font-western text-lg text-gold disabled:opacity-40 hover:bg-gold/10 transition-colors"
             >
-              ⭐ Create Private Room
+              ⭐ Create Room (custom name)
             </button>
           )}
           <div className="flex items-end gap-2">

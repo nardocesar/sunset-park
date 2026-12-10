@@ -12,8 +12,8 @@ export default function PrivateRoomModal({ onClose, onCreate }: Props) {
   const isValid = customName.trim().length > 0 && customName.length <= 32;
 
   const t = {
-    title: "Create Private Room",
-    description: "Give your room a custom name. Only Sunset Pass members can create private rooms.",
+    title: "Create Room with Custom Name",
+    description: "Give your room a custom name. Only Sunset Pass members can create rooms with custom names.",
     label: "Room name",
     placeholder: "e.g. Friends Room",
     cancel: "Cancel",
