@@ -32,6 +32,8 @@ export const translations = {
     "game.level": "Fase",
     "game.time": "Tempo",
     "game.bestTime": "Recorde",
+    "game.playWithFriend": "Jogar com um amigo",
+    "game.tryAgain": "Tentar de novo",
 
     // Sunset Pass
     "pass.title": "Sunset Pass",
@@ -113,6 +115,8 @@ export const translations = {
     "game.level": "Level",
     "game.time": "Time",
     "game.bestTime": "Best time",
+    "game.playWithFriend": "Play with a friend",
+    "game.tryAgain": "Try again",
 
     // Sunset Pass
     "pass.title": "Sunset Pass",

@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { useRouter } from "next/navigation";
 import { sharedAudio } from "@/game/audio";
 import { VIEW_H, VIEW_W } from "@/game/engine/constants";
 import { parseLevel } from "@/game/engine/level";
@@ -11,6 +12,7 @@ import { PLAYER_COLORS, render, type PlayerCosmetics } from "@/game/render";
 import { STEP_MS } from "@/net/clock";
 import { trackClientEvent } from "@/lib/trackClientEvent";
 import { detectClientLocale, t, type Locale } from "@/lib/i18n";
+import { loadNick, markAutoJoin } from "@/client/nick";
 import Link from "next/link";
 
 const SCALE = 3;
@@ -118,12 +120,15 @@ export default function SoloGame({ onComplete }: Props) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const [hud, setHud] = useState({ elapsed: 0, resets: 0 });
   const [cleared, setCleared] = useState<{ timeMs: number } | null>(null);
+  const [died, setDied] = useState(false);
   const [muted, setMuted] = useState(false);
   const [started, setStarted] = useState(false);
+  const [showHints, setShowHints] = useState(true);
   const locale = useSyncExternalStore(() => () => {}, getLocale, () => "en" as Locale);
   const touch = useRef({ left: false, right: false, jump: false });
   const trackedEvents = useRef({ opened: false, startClicked: false, started: false, completed: false });
   const def = SOLO;
+  const router = useRouter();
 
   // Track solo_opened when component mounts (once per page load)
   useEffect(() => {
@@ -132,6 +137,13 @@ export default function SoloGame({ onComplete }: Props) {
       trackClientEvent("solo_opened");
     }
   }, []);
+
+  // Hide hints after 5 seconds
+  useEffect(() => {
+    if (!started) return;
+    const timer = setTimeout(() => setShowHints(false), 5000);
+    return () => clearTimeout(timer);
+  }, [started]);
 
   useEffect(() => {
     if (!started) return;
@@ -158,12 +170,16 @@ export default function SoloGame({ onComplete }: Props) {
       audio.unlock();
       if (e.code === "KeyR") {
         resetWorld(world);
+        setDied(false);
       }
       if (e.code === "KeyM") {
         audio.setMuted(!audio.muted());
         setMuted(audio.muted());
       }
     };
+
+    // Track deaths (resets)
+    let lastResets = 0;
 
     window.addEventListener("keydown", onKey);
 
@@ -195,6 +211,12 @@ export default function SoloGame({ onComplete }: Props) {
       if (now - hudAt > 200) {
         hudAt = now;
         setHud({ elapsed: world.frame * STEP_MS, resets: world.resets });
+        
+        // Detect death (reset increased)
+        if (world.resets > lastResets) {
+          lastResets = world.resets;
+          setDied(true);
+        }
       }
 
       if (world.status === "cleared" && !hasCleared) {
@@ -225,6 +247,13 @@ export default function SoloGame({ onComplete }: Props) {
     const audio = sharedAudio();
     audio.setMuted(!audio.muted());
     setMuted(audio.muted());
+  };
+
+  const handlePlayWithFriend = (placement: "death" | "cleared") => {
+    trackClientEvent("coop_cta_clicked", { placement });
+    const nick = loadNick() || "Player";
+    markAutoJoin("NEW");
+    router.push("/room/NEW");
   };
 
   if (!started) {
@@ -322,6 +351,56 @@ export default function SoloGame({ onComplete }: Props) {
             className="block h-auto w-full rounded-lg border-4 border-plank-edge [image-rendering:pixelated]"
             data-testid="solo-canvas"
           />
+
+          {/* Controls overlay - first 5 seconds */}
+          {showHints && (
+            <div className="absolute top-4 left-1/2 -translate-x-1/2 bg-dusk/90 rounded-lg px-6 py-3 border-2 border-gold/50 pointer-events-none">
+              <div className="flex items-center gap-6 text-sand">
+                <div className="flex items-center gap-2">
+                  <span className="font-mono bg-plank px-2 py-1 rounded text-sm">←→</span>
+                  <span className="font-mono bg-plank px-2 py-1 rounded text-sm">AD</span>
+                  <span className="text-sm">Move</span>
+                </div>
+                <div className="flex items-center gap-2">
+                  <span className="font-mono bg-plank px-2 py-1 rounded text-sm">↑</span>
+                  <span className="font-mono bg-plank px-2 py-1 rounded text-sm">W</span>
+                  <span className="font-mono bg-plank px-2 py-1 rounded text-sm">Space</span>
+                  <span className="text-sm">Jump</span>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* Death screen overlay */}
+          {died && !cleared && (
+            <div className="absolute inset-0 flex flex-col items-center justify-center gap-4 rounded-lg bg-dusk/90 text-sand p-6">
+              <p className="font-western text-3xl text-gold">Try again!</p>
+              <p className="text-dust text-center max-w-sm">
+                But you know what? This game is better with friends!
+              </p>
+              <div className="flex flex-col gap-3 mt-4">
+                <button
+                  type="button"
+                  onClick={() => handlePlayWithFriend("death")}
+                  className="rounded bg-gold px-8 py-3 font-western text-xl text-dusk hover:bg-gold/90 transition-colors"
+                >
+                  {t("game.playWithFriend", locale)}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setDied(false);
+                    const world = window.__sunsetPark?.world;
+                    if (world) resetWorld(world);
+                  }}
+                  className="rounded border-2 border-gold px-6 py-2 font-western text-lg text-gold hover:bg-gold/10"
+                >
+                  {t("game.tryAgain", locale)}
+                </button>
+              </div>
+            </div>
+          )}
+
           {cleared && (
             <div className="absolute inset-0 flex flex-col items-center justify-center gap-4 rounded-lg bg-dusk/90 text-sand p-6">
               <p className="font-western text-4xl text-gold">Level clear!</p>
@@ -334,15 +413,13 @@ export default function SoloGame({ onComplete }: Props) {
                   65 levels of co-op puzzles await—invite someone to play together!
                 </p>
                 <div className="flex flex-col gap-3 pt-2">
-                  <Link
-                    href="/"
-                    onClick={() => {
-                      trackClientEvent("solo_coop_clicked");
-                    }}
+                  <button
+                    type="button"
+                    onClick={() => handlePlayWithFriend("cleared")}
                     className="rounded bg-gold px-8 py-3 font-western text-xl text-dusk hover:bg-gold/90 transition-colors"
                   >
-                    Play with a friend
-                  </Link>
+                    {t("game.playWithFriend", locale)}
+                  </button>
                   <Link
                     href="/apoie?src=solo_clear"
                     onClick={() => {
@@ -357,7 +434,7 @@ export default function SoloGame({ onComplete }: Props) {
                     onClick={() => window.location.reload()}
                     className="rounded border-2 border-gold px-6 py-2 font-western text-lg text-gold hover:bg-gold/10"
                   >
-                    Try again
+                    {t("game.tryAgain", locale)}
                   </button>
                 </div>
               </div>

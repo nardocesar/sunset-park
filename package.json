@@ -48,6 +48,7 @@
     "@types/ws": "^8.18.2",
     "eslint": "^9",
     "eslint-config-next": "16.4.6",
+    "jsdom": "^31.1.0",
     "tailwindcss": "^4",
     "typescript": "^5",
     "vitest": "^5.0.4"
