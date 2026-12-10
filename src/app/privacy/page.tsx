@@ -32,14 +32,14 @@ export default function PrivacyPage() {
             <p>We collect the following information:</p>
             <ul className="list-disc ml-6">
               <li>
-                <strong>Email:</strong> For passwordless authentication and magic link delivery
+                <strong>Email:</strong> For passwordless authentication, magic link delivery, and purchase fulfillment (the payment email is stored to deliver your purchase)
               </li>
               <li>
                 <strong>Game data:</strong> Chosen nickname, best times, rooms accessed (stored locally in your
                 browser)
               </li>
               <li>
-                <strong>Payment data:</strong> Processed by Abacate Pay (we do not store card or Pix data)
+                <strong>Payment data:</strong> Processed by Stripe or Abacate Pay (we do not store card or Pix data)
               </li>
               <li>
                 <strong>Technical logs:</strong> IP address, browser, access times (for security and service operation)
@@ -60,10 +60,13 @@ export default function PrivacyPage() {
             <p>We do not sell your data. We only share with:</p>
             <ul className="list-disc ml-6">
               <li>
-                <strong>Abacate Pay:</strong> Payment processor (see their privacy policy)
+                <strong>Stripe:</strong> Payment processor for card and Pix (Brazil) transactions (see their privacy policy)
               </li>
               <li>
-                <strong>Resend:</strong> Transactional email delivery (magic links)
+                <strong>Abacate Pay:</strong> Alternative payment processor (see their privacy policy)
+              </li>
+              <li>
+                <strong>Resend:</strong> Transactional email delivery (magic links and purchase confirmations)
               </li>
               <li>
                 <strong>Railway:</strong> Infrastructure hosting (servers in the US)

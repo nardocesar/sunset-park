@@ -24,10 +24,11 @@ describe("IndexNow", () => {
       // Should derive from sitemap.ts
       expect(urls).toContain("https://playsunsetpark.com");
       expect(urls).toContain("https://playsunsetpark.com/solo");
+      expect(urls).toContain("https://playsunsetpark.com/apoie");
       expect(urls).toContain("https://playsunsetpark.com/terms");
       expect(urls).toContain("https://playsunsetpark.com/privacy");
       expect(urls).toContain("https://playsunsetpark.com/contact");
-      expect(urls.length).toBe(5);
+      expect(urls.length).toBe(6);
     });
 
     it("uses SITE_URL from sitemap", () => {

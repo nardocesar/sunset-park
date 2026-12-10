@@ -1,0 +1,2 @@
+CREATE UNIQUE INDEX IF NOT EXISTS "purchases_stripe_checkout_id_unique" ON "purchases" USING btree ("stripe_checkout_id");--> statement-breakpoint
+CREATE UNIQUE INDEX IF NOT EXISTS "purchases_founder_number_unique" ON "purchases" USING btree ("founder_number");

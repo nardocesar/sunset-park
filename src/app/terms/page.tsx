@@ -9,7 +9,7 @@ export const metadata: Metadata = {
 
 export default function TermsPage() {
   const abacateEnabled = isProviderEnabled("abacatepay");
-  const stripeEnabled = isProviderEnabled("stripe");
+  const stripePix = process.env.STRIPE_PIX_BR === "1";
   
   return (
     <div className="min-h-screen bg-gradient-to-b from-orange-100 to-orange-50 py-12 px-4">
@@ -45,8 +45,16 @@ export default function TermsPage() {
 
             <h3 className="text-xl font-semibold text-orange-800 mt-6">4. Purchases and Payments</h3>
             <p>
-              The Sunset Pass is a one-time purchase {abacateEnabled ? "of R$ 9.90" : stripeEnabled ? "of US$ 4.99" : ""} that grants access to cosmetic content. Payments are
-              processed {abacateEnabled ? "via Abacate Pay" : stripeEnabled ? "via Stripe" : "via third-party payment processors"}. All sales are final, except as required by law.
+              The Founder Pack / Sunset Pass is a one-time purchase that grants access to cosmetic content. 
+              Payments are processed via Stripe (card{stripePix && " and Pix for Brazil"}) {abacateEnabled && "or Abacate Pay"}. 
+              You may purchase as a guest (the payment email becomes your account) or while logged in.
+            </p>
+            <p>
+              <strong>7-Day Refund Policy:</strong> You may request a refund for purchases and tips within 7 days by contacting contato@playsunsetpark.com. 
+              After 7 days, all sales are final, except as required by law (CDC art. 49).
+            </p>
+            <p>
+              <strong>Tips:</strong> You may also leave an optional tip to support development. Tips are donations and do not grant any in-game benefits. The 7-day refund policy applies to tips.
             </p>
 
             <h3 className="text-xl font-semibold text-orange-800 mt-6">5. User Conduct</h3>

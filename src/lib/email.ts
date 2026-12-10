@@ -102,6 +102,53 @@ Sunset Park - playsunsetpark.com
   });
 }
 
+export interface PurchaseDeliveryParams {
+  to: string;
+  url: string;
+  founderNumber: number | null;
+  lang: "pt" | "en";
+  days: number;
+  siteUrl: string;
+}
+
+/** Entrega do Pacote Fundador: escrito aqui, sem template no painel da Resend. */
+export async function sendPurchaseDelivery(p: PurchaseDeliveryParams): Promise<void> {
+  const pt = p.lang === "pt";
+  const founder = p.founderNumber ? (pt ? ` Você é o Fundador #${p.founderNumber}.` : ` You are Founder #${p.founderNumber}.`) : "";
+  const subject = pt ? "Seu Pacote Fundador está ativo" : "Your Founder Pack is active";
+  const lines = pt
+    ? [
+        "Obrigado por apoiar o Sunset Park!",
+        `Seu Pacote Fundador já está na sua conta (este e-mail).${founder}`,
+        "Abra o link abaixo para entrar e usar os chapéus, cores e o rastro:",
+        p.url,
+        `O link vale ${p.days} dias e funciona uma vez. Depois disso, entre em ${p.siteUrl} com este e-mail e peça um novo link.`,
+        "Reembolso em até 7 dias: responda este e-mail ou escreva para contato@playsunsetpark.com.",
+      ]
+    : [
+        "Thanks for supporting Sunset Park!",
+        `Your Founder Pack is on your account (this email).${founder}`,
+        "Open the link below to sign in and use your hats, colors and trail:",
+        p.url,
+        `The link is valid for ${p.days} days and works once. After that, sign in at ${p.siteUrl} with this email to get a new link.`,
+        "7-day refunds: reply to this email or write to contato@playsunsetpark.com.",
+      ];
+  const text = [...lines, "", "---", "Sunset Park - playsunsetpark.com"].join("\n\n");
+  const cta = pt ? "Entrar e jogar" : "Sign in and play";
+  const html = `<!DOCTYPE html><html><head><meta charset="utf-8"></head>
+<body style="font-family:sans-serif;line-height:1.6;color:#333">
+<div style="max-width:600px;margin:0 auto;padding:20px">
+<h2>${subject}</h2>
+<p>${lines[0]}</p>
+<p>${lines[1]}</p>
+<p><a href="${p.url}" style="display:inline-block;padding:12px 24px;background:#d97706;color:#fff;text-decoration:none;border-radius:4px">${cta}</a></p>
+<p style="font-size:13px;color:#666">${lines[4]}</p>
+<p style="font-size:13px;color:#666">${lines[5]}</p>
+<div style="margin-top:40px;padding-top:20px;border-top:1px solid #ddd;font-size:12px;color:#666">Sunset Park - playsunsetpark.com</div>
+</div></body></html>`;
+  await sendEmail({ to: p.to, subject, text, html });
+}
+
 /**
  * Inbox that receives the email: `ana+1@` and `ana+2@` go to the same place, and in
  * Gmail dots don't count. Only for rate limiting; registration uses the typed address.

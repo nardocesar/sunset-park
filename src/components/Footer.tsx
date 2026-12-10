@@ -18,6 +18,11 @@ export default function Footer() {
             <h3 className="font-semibold text-gold mb-3">Legal</h3>
             <ul className="space-y-2 text-sm">
               <li>
+                <Link href="/apoie" className="hover:text-gold transition-colors">
+                  Support / Apoie
+                </Link>
+              </li>
+              <li>
                 <Link href="/terms" className="hover:text-gold transition-colors">
                   Terms of Use
                 </Link>
