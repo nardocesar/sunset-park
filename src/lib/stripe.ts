@@ -23,11 +23,13 @@ export function stripeEnabled(): boolean {
 }
 
 export interface CreateCheckoutSessionParams {
-  productName: string;
-  productDescription: string;
-  priceCents: number;
+  productName?: string;
+  productDescription?: string;
+  priceCents?: number;
   currency: string;
-  customerEmail: string;
+  amountCents?: number;
+  product?: string;
+  customerEmail?: string;
   successUrl: string;
   cancelUrl: string;
   metadata: Record<string, string>;
@@ -37,18 +39,22 @@ export interface CreateCheckoutSessionParams {
 export async function createCheckoutSession(params: CreateCheckoutSessionParams): Promise<Stripe.Checkout.Session> {
   const stripe = getStripeClient();
 
-  const session = await stripe.checkout.sessions.create({
+  // Support both old (productName/priceCents) and new (product/amountCents) formats
+  const productName = params.productName || (params.product === "sunset_pass" ? "Sunset Pass" : params.product === "tip" ? "Tip" : "Product");
+  const productDescription = params.productDescription || "";
+  const amount = params.amountCents || params.priceCents || 0;
+
+  const sessionData: Stripe.Checkout.SessionCreateParams = {
     mode: "payment",
-    customer_email: params.customerEmail,
     line_items: [
       {
         price_data: {
           currency: params.currency.toLowerCase(),
           product_data: {
-            name: params.productName,
-            description: params.productDescription,
+            name: productName,
+            ...(productDescription && { description: productDescription }),
           },
-          unit_amount: params.priceCents,
+          unit_amount: amount,
         },
         quantity: 1,
       },
@@ -59,7 +65,16 @@ export async function createCheckoutSession(params: CreateCheckoutSessionParams)
     payment_intent_data: {
       metadata: params.metadata,
     },
-  });
+  };
+
+  // Only set customer_email if provided (guest checkout may not have it)
+  if (params.customerEmail) {
+    sessionData.customer_email = params.customerEmail;
+  }
+
+  // Don't set payment_method_types - use dashboard defaults (Pix + card)
+
+  const session = await stripe.checkout.sessions.create(sessionData);
 
   return session;
 }

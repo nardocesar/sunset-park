@@ -107,13 +107,35 @@ export async function POST(req: NextRequest) {
   if (eventType === "checkout.session.completed") {
     const session = event.data.object as Stripe.Checkout.Session;
     const checkoutId = session.id;
-    const playerId = session.metadata?.playerId;
+    let playerId = session.metadata?.playerId;
     const product = session.metadata?.product;
+    const isGuest = session.metadata?.guest === "1";
     const paymentIntentId = typeof session.payment_intent === "string" ? session.payment_intent : null;
 
+    // Guest checkout: find or create player by email
+    if (isGuest && !playerId) {
+      const email = session.customer_details?.email;
+      if (!email) {
+        // No email - log and return 200 (don't return 400)
+        console.warn(`Guest checkout ${checkoutId} has no email - cannot create player`);
+        return ok();
+      }
+
+      try {
+        const { findOrCreatePlayerByEmail } = await import("@/lib/players");
+        const player = await findOrCreatePlayerByEmail(email);
+        playerId = String(player.id);
+        console.log(`Guest checkout: found/created player ${playerId} for email ${email}`);
+      } catch (error) {
+        console.error(`Failed to find/create player for email ${email}:`, error);
+        return ok(); // Return 200 even on error
+      }
+    }
+
     if (!playerId || !product) {
-      console.error(`Missing metadata in checkout session ${checkoutId}`);
-      return NextResponse.json({ error: "Missing metadata" }, { status: 400 });
+      // Log but don't return 400
+      console.warn(`Missing playerId or product in checkout session ${checkoutId}`);
+      return ok();
     }
 
     // Only grant if payment is complete (not async pending)

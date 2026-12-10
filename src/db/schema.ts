@@ -48,7 +48,7 @@ export const purchases = pgTable("purchases", {
   playerId: uuid("player_id")
     .notNull()
     .references(() => players.id),
-  product: text("product").notNull(), // e.g., 'sunset_pass'
+  product: text("product").notNull(), // e.g., 'sunset_pass', 'tip'
   provider: text("provider").notNull().default("abacatepay"), // 'abacatepay' | 'stripe'
   currency: text("currency").notNull().default("BRL"), // 'BRL' | 'USD'
   abacateCheckoutId: text("abacate_checkout_id"),
@@ -57,6 +57,8 @@ export const purchases = pgTable("purchases", {
   status: text("status").notNull(), // 'pending', 'paid', 'refunded', 'disputed', 'failed'
   amountCents: integer("amount_cents").notNull(),
   paidAt: timestamp("paid_at"),
+  founderNumber: integer("founder_number"), // Unique sequential number for founders (1-100)
+  founderDisplayName: text("founder_display_name"), // Optional name for /founders page
   rawEvent: jsonb("raw_event"),
   createdAt: timestamp("created_at").notNull().defaultNow(),
 });
