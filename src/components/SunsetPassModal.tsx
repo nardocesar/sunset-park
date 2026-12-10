@@ -136,10 +136,10 @@ export default function SunsetPassModal({
           </div>
 
           <div className="bg-plank border-2 border-plank-edge rounded-lg p-4">
-            <div className="text-4xl mb-2">🔒</div>
-            <h3 className="font-semibold text-gold mb-1">{t("pass.features.privateRooms", locale)}</h3>
+            <div className="text-4xl mb-2">🔢</div>
+            <h3 className="font-semibold text-gold mb-1">{t("pass.features.founderNumber", locale)}</h3>
             <p className="text-sm text-sand/80">
-              Private rooms with custom names
+              {locale === "pt" ? "Número de Fundador único" : "Unique Founder number"}
             </p>
           </div>
         </div>

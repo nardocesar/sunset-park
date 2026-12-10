@@ -10,6 +10,7 @@ import { SOLO } from "@/game/levels";
 import { PLAYER_COLORS, render, type PlayerCosmetics } from "@/game/render";
 import { STEP_MS } from "@/net/clock";
 import { trackClientEvent } from "@/lib/trackClientEvent";
+import { detectClientLocale, t, type Locale } from "@/lib/i18n";
 import Link from "next/link";
 
 const SCALE = 3;
@@ -115,6 +116,7 @@ export default function SoloGame({ onComplete }: Props) {
   const [cleared, setCleared] = useState<{ timeMs: number } | null>(null);
   const [muted, setMuted] = useState(false);
   const [started, setStarted] = useState(false);
+  const [locale, setLocale] = useState<Locale>("en");
   const touch = useRef({ left: false, right: false, jump: false });
   const trackedEvents = useRef({ opened: false, startClicked: false, started: false, completed: false });
   const def = SOLO;
@@ -125,6 +127,7 @@ export default function SoloGame({ onComplete }: Props) {
       trackedEvents.current.opened = true;
       trackClientEvent("solo_opened");
     }
+    setLocale(detectClientLocale());
   }, []);
 
   useEffect(() => {
@@ -282,7 +285,16 @@ export default function SoloGame({ onComplete }: Props) {
     <main className="flex min-h-screen items-center justify-center bg-dusk p-4">
       <div className="flex w-full max-w-[960px] flex-col gap-3">
         <div className="flex items-center justify-between text-sm text-sand">
-          <span className="font-western text-base text-gold">{def.name}</span>
+          <div className="flex items-center gap-3">
+            <span className="font-western text-base text-gold">{def.name}</span>
+            <Link
+              href="/apoie?src=solo_header"
+              onClick={() => trackClientEvent("pass_clicked", { placement: "solo_header" })}
+              className="text-xs text-dust hover:text-sand underline"
+            >
+              {t("pass.support", locale)}
+            </Link>
+          </div>
           <span className="flex items-center gap-3">
             <span className="tabular-nums">
               {formatTime(hud.elapsed)} · deaths {hud.resets}
@@ -327,6 +339,15 @@ export default function SoloGame({ onComplete }: Props) {
                     className="rounded bg-gold px-8 py-3 font-western text-xl text-dusk hover:bg-gold/90 transition-colors"
                   >
                     Play with a friend
+                  </Link>
+                  <Link
+                    href="/apoie?src=solo_clear"
+                    onClick={() => {
+                      trackClientEvent("pass_clicked", { placement: "solo_clear" });
+                    }}
+                    className="text-sm text-sand/70 hover:text-sand underline"
+                  >
+                    {t("pass.enjoying", locale)}
                   </Link>
                   <button
                     type="button"

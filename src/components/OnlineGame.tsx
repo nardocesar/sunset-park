@@ -12,6 +12,8 @@ import { encodeInput } from "@/net/bits";
 import { createClock, STEP_MS } from "@/net/clock";
 import type { ClientMsg, ServerMsg } from "@/net/protocol";
 import { createTimeline, MAX_AHEAD } from "@/net/timeline";
+import { trackClientEvent } from "@/lib/trackClientEvent";
+import { detectClientLocale, t, type Locale } from "@/lib/i18n";
 
 const SCALE = 3;
 const PING_MS = 1000;
@@ -36,6 +38,9 @@ declare global {
 const formatTime = (ms: number) => `${(ms / 1000).toFixed(2)} s`;
 
 /** Online match: applies own input immediately, predicts others and corrects with server. */
+const CLEAR_COUNT_KEY = "online_clear_count";
+const SHOWED_SUPPORT_KEY = "online_showed_support";
+
 export default function OnlineGame({ start, you, isHost, nicks, cosmetics, send, subscribe }: Props) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const [hud, setHud] = useState({ elapsed: 0, resets: 0, countdown: 0 });
@@ -43,7 +48,20 @@ export default function OnlineGame({ start, you, isHost, nicks, cosmetics, send,
   const [cleared, setCleared] = useState<{ timeMs: number; bestMs: number | null } | null>(null);
   const [bestMs, setBestMs] = useState<number | null>(null);
   const [muted, setMuted] = useState(false);
+  const [locale, setLocale] = useState<Locale>("en");
+  const [clearsThisSession, setClearsThisSession] = useState(() => {
+    if (typeof window === "undefined") return 0;
+    return parseInt(sessionStorage.getItem(CLEAR_COUNT_KEY) || "0", 10);
+  });
+  const [showedSupportOnce, setShowedSupportOnce] = useState(() => {
+    if (typeof window === "undefined") return false;
+    return sessionStorage.getItem(SHOWED_SUPPORT_KEY) === "true";
+  });
   const def = LEVELS.find((l) => l.slug === start.slug)!;
+
+  useEffect(() => {
+    setLocale(detectClientLocale());
+  }, []);
 
   useEffect(() => {
     const ctx = canvasRef.current?.getContext("2d");
@@ -103,6 +121,7 @@ export default function OnlineGame({ start, you, isHost, nicks, cosmetics, send,
           break;
         case "cleared":
           setCleared({ timeMs: msg.timeMs, bestMs: msg.bestMs });
+          setClearsThisSession(prev => prev + 1);
           break;
       }
     });
@@ -211,6 +230,21 @@ export default function OnlineGame({ start, you, isHost, nicks, cosmetics, send,
                 {formatTime(cleared.timeMs)}
                 {cleared.bestMs !== null && ` · best ${formatTime(cleared.bestMs)}`}
               </p>
+        {clearsThisSession >= 2 && !showedSupportOnce && (
+          <a
+            href="/apoie?src=online_clear"
+            target="_blank"
+            rel="noopener noreferrer"
+            onClick={() => {
+              setShowedSupportOnce(true);
+              sessionStorage.setItem(SHOWED_SUPPORT_KEY, "true");
+              trackClientEvent("pass_clicked", { placement: "online_clear" });
+            }}
+            className="text-sm text-gold hover:underline"
+          >
+            {t("pass.enjoying", locale)}
+          </a>
+        )}
               <p className="text-sm text-dust">Back to the room in a few seconds…</p>
             </div>
           )}

@@ -59,8 +59,7 @@ export default function Home() {
 
             <h3 className="text-2xl font-western text-gold">Free with optional Founder Pack</h3>
             <p>
-              All 65 levels are free forever. The optional Founder Pack {stripePix && stripeEnabled ? `(${priceBRL} via Pix or ${priceUSD} by card)` : abacateEnabled ? `(${priceBRL} via Pix, Brazil only)` : stripeEnabled ? `(${priceUSD} by card)` : ""} adds exclusive hats, extra
-              colors, supporter badge, and private rooms with custom names.
+              All 65 levels are free forever. The optional Founder Pack {stripePix && stripeEnabled ? `(${priceBRL} via Pix or ${priceUSD} by card)` : abacateEnabled ? `(${priceBRL} via Pix, Brazil only)` : stripeEnabled ? `(${priceUSD} by card)` : ""} adds 3 exclusive hats, gold and silver colors, dust trail, supporter badge and Founder number.
             </p>
           </div>
         </section>

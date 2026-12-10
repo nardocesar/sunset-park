@@ -78,6 +78,7 @@ type Meta = Record<string, string | number | boolean>;
 export function cleanMetadata(raw: unknown): Meta | undefined {
   if (typeof raw !== "object" || raw === null || Array.isArray(raw)) return undefined;
   const out: Meta = {};
+  // Accept any key (placement, tier, currency, lang, product, amountCents, timeMs, etc.)
   for (const [k, v] of Object.entries(raw).slice(0, MAX_META_KEYS)) {
     if (k.length > MAX_META_STRING) continue;
     if (typeof v === "string") out[k] = v.slice(0, MAX_META_STRING);

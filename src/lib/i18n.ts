@@ -37,14 +37,18 @@ export const translations = {
     "pass.title": "Sunset Pass",
     "pass.price": "R$ 14,90",
     "pass.priceUsd": "US$ 3,99",
-    "pass.description":
-      "Chapéus exclusivos, cores extras, distintivo de apoiador e salas privadas com nome personalizado",
-    "pass.features.hats": "Chapéus exclusivos",
-    "pass.features.colors": "Cores extras",
-    "pass.features.badge": "Distintivo de apoiador",
-    "pass.features.privateRooms": "Salas privadas",
+    "pass.description": "Chapéus exclusivos, cores extras, rastro de poeira, selo de apoiador e número de Fundador",
+    "pass.features.hats": "3 chapéus exclusivos",
+    "pass.features.colors": "Cores ouro e prata",
+    "pass.features.trail": "Rastro de poeira",
+    "pass.features.badge": "Selo de apoiador",
+    "pass.features.founderNumber": "Número de Fundador",
     "pass.buy": "Comprar via Pix",
     "pass.buyCard": "Comprar com cartão",
+    "pass.banner": "Pacote Fundador: chapéus, cores ouro e um número de Fundador - R$ 14,90 / US$ 3,99 até 20/12",
+    "pass.support": "Apoiar",
+    "pass.enjoying": "Gostando? Apoie o jogo →",
+    "pass.wantHat": "Quer um chapéu? →",
     "pass.paymentMethod": "Forma de pagamento",
     "pass.paymentPix": "Pix (R$ 14,90)",
     "pass.paymentCard": "Cartão internacional (US$ 3,99)",
@@ -110,15 +114,20 @@ export const translations = {
 
     // Sunset Pass
     "pass.title": "Sunset Pass",
-    "pass.price": "R$ 14.90",
+    "pass.price": "US$ 3.99",
     "pass.priceUsd": "US$ 3.99",
-    "pass.description": "Exclusive hats, extra colors, supporter badge and private rooms with custom names",
-    "pass.features.hats": "Exclusive hats",
-    "pass.features.colors": "Extra colors",
+    "pass.description": "Exclusive hats, extra colors, dust trail, supporter badge and Founder number",
+    "pass.features.hats": "3 exclusive hats",
+    "pass.features.colors": "Gold and silver colors",
+    "pass.features.trail": "Dust trail",
     "pass.features.badge": "Supporter badge",
-    "pass.features.privateRooms": "Private rooms",
+    "pass.features.founderNumber": "Founder number",
     "pass.buy": "Buy via Pix",
     "pass.buyCard": "Buy with card",
+    "pass.banner": "Founder Pack: hats, gold colors and a Founder number - R$14.90 / US$3.99 until 20/12",
+    "pass.support": "Support",
+    "pass.enjoying": "Enjoying it? Support the game →",
+    "pass.wantHat": "Want a hat? →",
     "pass.paymentMethod": "Payment method",
     "pass.paymentPix": "Pix (R$ 14.90)",
     "pass.paymentCard": "International card (US$ 3.99)",
@@ -154,8 +163,18 @@ export const translations = {
   },
 } as const;
 
+// Server-safe: always returns "en" for SSR
 export function detectLocale(): Locale {
-  // Always return English as the single UI language
+  return "en";
+}
+
+// Client-only: call in useEffect to detect actual locale
+export function detectClientLocale(): Locale {
+  if (typeof navigator !== "undefined" && navigator.language) {
+    if (navigator.language.toLowerCase().startsWith("pt")) {
+      return "pt";
+    }
+  }
   return "en";
 }
 

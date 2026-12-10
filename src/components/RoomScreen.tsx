@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useState, useSyncExternalStore } from "react";
 import { hasAutoJoin, loadNick, loadToken, saveNick } from "@/client/nick";
 import { useRoom } from "@/client/useRoom";
+import { usePlayer } from "@/hooks/usePlayer";
 import { cleanNick } from "@/net/protocol";
 import OnlineGame from "./OnlineGame";
 import RoomLobby from "./RoomLobby";
@@ -103,7 +104,9 @@ function Connected({ code, nick }: { code: string; nick: string }) {
       />
     );
   }
-  return <RoomLobby room={room} you={you} send={send} />;
+  const player = usePlayer();
+  const hasSunsetPass = player.hasSunsetPass;
+  return <RoomLobby room={room} you={you} send={send} hasSunsetPass={hasSunsetPass} />;
 }
 
 function Shell({ children }: { children: React.ReactNode }) {

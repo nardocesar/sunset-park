@@ -8,13 +8,14 @@ import { VIEW_H, VIEW_W } from "@/game/engine/constants";
 import { drawBackground } from "@/game/render";
 import { CODE_RE, cleanNick } from "@/net/protocol";
 import { usePlayer } from "@/hooks/usePlayer";
-import { detectLocale } from "@/lib/i18n";
+import { detectClientLocale, type Locale } from "@/lib/i18n";
 import AuthModal from "./AuthModal";
 import SunsetPassModal from "./SunsetPassModal";
 import CosmeticsPicker from "./CosmeticsPicker";
 import PrivateRoomModal from "./PrivateRoomModal";
 import { trackClientEvent } from "@/lib/trackClientEvent";
 import type { CosmeticType } from "@/game/cosmetics";
+import FounderPackBanner from "./FounderPackBanner";
 
 const BG_SCALE = 4;
 /** Browser storage doesn't notify changes in this tab: only reading matters. */
@@ -28,8 +29,12 @@ export default function Title() {
   const nick = typed ?? saved;
   const [code, setCode] = useState("");
   const bgRef = useRef<HTMLCanvasElement>(null);
-  const [locale] = useState(detectLocale);
+  const [locale, setLocale] = useState<Locale>("en");
   const [showAuthModal, setShowAuthModal] = useState(false);
+  
+  useEffect(() => {
+    setLocale(detectClientLocale());
+  }, []);
   const [showPassModal, setShowPassModal] = useState(false);
   const [showCosmetics, setShowCosmetics] = useState(false);
   const [showPrivateRoomModal, setShowPrivateRoomModal] = useState(false);
@@ -101,6 +106,9 @@ export default function Title() {
           <div className="text-sm text-sand/80">Try it alone first—no account needed</div>
         </Link>
 
+        {/* Founder Pack promo banner */}
+        <FounderPackBanner />
+
         <div className="relative text-center text-sm text-dust">
           <span>or</span>
         </div>
@@ -135,7 +143,7 @@ export default function Title() {
               onClick={() => setShowPrivateRoomModal(true)}
               className="rounded border-2 border-gold px-4 py-2 font-western text-lg text-gold disabled:opacity-40 hover:bg-gold/10 transition-colors"
             >
-              ⭐ Create Private Room
+              ⭐ Create Room (custom name)
             </button>
           )}
           <div className="flex items-end gap-2">
@@ -186,16 +194,15 @@ export default function Title() {
             )}
 
             {process.env.NEXT_PUBLIC_PAYMENTS_ENABLED !== "false" && (
-              <button
-                type="button"
+              <Link
+                href="/apoie"
                 onClick={() => {
-                  trackClientEvent("pass_clicked");
-                  setShowPassModal(true);
+                  trackClientEvent("pass_clicked", { placement: "home_button" });
                 }}
-                className="w-full rounded bg-gold/20 border-2 border-gold px-4 py-2 font-western text-gold hover:bg-gold/30 transition-colors"
+                className="w-full rounded bg-gold/20 border-2 border-gold px-4 py-2 font-western text-gold hover:bg-gold/30 transition-colors text-center block"
               >
                 ⭐ Sunset Pass
-              </button>
+              </Link>
             )}
           </div>
         </form>

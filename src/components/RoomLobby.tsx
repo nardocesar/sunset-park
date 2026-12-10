@@ -5,18 +5,25 @@ import { MAX_PLAYERS } from "@/game/engine/constants";
 import { LEVELS, WORLDS } from "@/game/levels";
 import { COWBOY_NAMES, PLAYER_COLORS } from "@/game/render";
 import type { ClientMsg, MemberView, RoomView } from "@/net/protocol";
+import { detectClientLocale, t, type Locale } from "@/lib/i18n";
+import { trackClientEvent } from "@/lib/trackClientEvent";
 import Portrait from "./Portrait";
 
-type Props = { room: RoomView; you: string; send: (msg: ClientMsg) => void };
+type Props = { room: RoomView; you: string; send: (msg: ClientMsg) => void; hasSunsetPass?: boolean };
 
 /** Online lobby: each player chooses their cowboy; host picks level and starts. */
-export default function RoomLobby({ room, you, send }: Props) {
+export default function RoomLobby({ room, you, send, hasSunsetPass }: Props) {
   const me = room.members.find((m) => m.id === you);
   const isHost = me?.host ?? false;
   const host = room.members.find((m) => m.host);
   const online = room.members.filter((m) => m.online).length;
   const picked = LEVELS.find((l) => l.slug === room.slug);
   const [copied, setCopied] = useState(false);
+  const [locale, setLocale] = useState<Locale>("en");
+  
+  useEffect(() => {
+    setLocale(detectClientLocale());
+  }, []);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -48,6 +55,19 @@ export default function RoomLobby({ room, you, send }: Props) {
 
       {room.state !== "lobby" && (
         <p className="rounded bg-plank px-4 py-2 text-sm">A level is being played. You will join the next one.</p>
+      )}
+
+      {/* Show "Want a hat?" link if 2+ members and no Pass */}
+      {online >= 2 && !hasSunsetPass && (
+        <a
+          href="/apoie?src=lobby"
+          target="_blank"
+          rel="noopener noreferrer"
+          onClick={() => trackClientEvent("pass_clicked", { placement: "lobby" })}
+          className="text-sm text-gold hover:underline"
+        >
+          {t("pass.wantHat", locale)}
+        </a>
       )}
 
       <ol className="grid w-full max-w-4xl grid-cols-2 gap-3 sm:grid-cols-4">

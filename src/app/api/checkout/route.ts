@@ -90,7 +90,7 @@ export async function POST(req: NextRequest) {
           {
             externalId: SUNSET_PASS_PRODUCT_ID,
             name: "Sunset Pass",
-            description: "Chapéus, cores extras e salas privadas / Hats, extra colors and private rooms",
+            description: "Chapéus, cores extras, rastro de poeira e número de Fundador / Hats, extra colors, dust trail and Founder number",
             quantity: 1,
             price: priceCents,
           },
@@ -135,7 +135,7 @@ export async function POST(req: NextRequest) {
       // Create checkout via Stripe
       const stripeSession = await createCheckoutSession({
         productName: "Sunset Pass",
-        productDescription: "Exclusive hats, extra colors, supporter badge and private rooms with custom names",
+        productDescription: "Exclusive hats, extra colors, dust trail, supporter badge and Founder number",
         priceCents: priceCents,
         currency: paymentConfig.currency,
         customerEmail: player.email,
