@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { sharedAudio } from "@/game/audio";
 import { VIEW_H, VIEW_W } from "@/game/engine/constants";
 import { parseLevel } from "@/game/engine/level";
@@ -41,6 +41,22 @@ const formatTime = (ms: number) => `${(ms / 1000).toFixed(2)} s`;
 const CLEAR_COUNT_KEY = "online_clear_count";
 const SHOWED_SUPPORT_KEY = "online_showed_support";
 
+function getSessionSnapshot() {
+  return {
+    locale: detectClientLocale(),
+    clearsThisSession: parseInt(sessionStorage.getItem(CLEAR_COUNT_KEY) || "0", 10),
+    showedSupportOnce: sessionStorage.getItem(SHOWED_SUPPORT_KEY) === "true",
+  };
+}
+
+function getSessionServerSnapshot() {
+  return { locale: "en" as Locale, clearsThisSession: 0, showedSupportOnce: false };
+}
+
+function subscribeSession() {
+  return () => {};
+}
+
 export default function OnlineGame({ start, you, isHost, nicks, cosmetics, send, subscribe }: Props) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const [hud, setHud] = useState({ elapsed: 0, resets: 0, countdown: 0 });
@@ -48,20 +64,10 @@ export default function OnlineGame({ start, you, isHost, nicks, cosmetics, send,
   const [cleared, setCleared] = useState<{ timeMs: number; bestMs: number | null } | null>(null);
   const [bestMs, setBestMs] = useState<number | null>(null);
   const [muted, setMuted] = useState(false);
-  const [sessionState, setSessionState] = useState<{ locale: Locale; clearsThisSession: number; showedSupportOnce: boolean } | null>(null);
+  const sessionState = useSyncExternalStore(subscribeSession, getSessionSnapshot, getSessionServerSnapshot);
   const def = LEVELS.find((l) => l.slug === start.slug)!;
   
-  const locale = sessionState?.locale ?? "en";
-  const clearsThisSession = sessionState?.clearsThisSession ?? 0;
-  const showedSupportOnce = sessionState?.showedSupportOnce ?? false;
-
-  useEffect(() => {
-    const clientLocale = detectClientLocale();
-    const count = parseInt(sessionStorage.getItem(CLEAR_COUNT_KEY) || "0", 10);
-    const showed = sessionStorage.getItem(SHOWED_SUPPORT_KEY) === "true";
-    
-    setSessionState({ locale: clientLocale, clearsThisSession: count, showedSupportOnce: showed });
-  }, []);
+  const { locale, clearsThisSession, showedSupportOnce } = sessionState;
 
   useEffect(() => {
     const ctx = canvasRef.current?.getContext("2d");
@@ -121,7 +127,8 @@ export default function OnlineGame({ start, you, isHost, nicks, cosmetics, send,
           break;
         case "cleared":
           setCleared({ timeMs: msg.timeMs, bestMs: msg.bestMs });
-          setSessionState(prev => prev ? { ...prev, clearsThisSession: prev.clearsThisSession + 1 } : null);
+          const n = parseInt(sessionStorage.getItem(CLEAR_COUNT_KEY) || "0", 10) + 1;
+          sessionStorage.setItem(CLEAR_COUNT_KEY, String(n));
           break;
       }
     });
@@ -236,10 +243,7 @@ export default function OnlineGame({ start, you, isHost, nicks, cosmetics, send,
             target="_blank"
             rel="noopener noreferrer"
             onClick={() => {
-              if (sessionState) {
-                setSessionState({ ...sessionState, showedSupportOnce: true });
-                sessionStorage.setItem(SHOWED_SUPPORT_KEY, "true");
-              }
+              sessionStorage.setItem(SHOWED_SUPPORT_KEY, "true");
               trackClientEvent("pass_clicked", { placement: "online_clear" });
             }}
             className="text-sm text-gold hover:underline"

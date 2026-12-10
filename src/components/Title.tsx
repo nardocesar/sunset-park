@@ -29,12 +29,12 @@ export default function Title() {
   const nick = typed ?? saved;
   const [code, setCode] = useState("");
   const bgRef = useRef<HTMLCanvasElement>(null);
-  const [locale, setLocale] = useState<Locale>("en");
+  const locale = useSyncExternalStore(
+    () => () => {},
+    detectClientLocale,
+    () => "en" as Locale
+  );
   const [showAuthModal, setShowAuthModal] = useState(false);
-  
-  useEffect(() => {
-    setLocale(detectClientLocale());
-  }, []);
   const [showPassModal, setShowPassModal] = useState(false);
   const [showCosmetics, setShowCosmetics] = useState(false);
   const [showPrivateRoomModal, setShowPrivateRoomModal] = useState(false);

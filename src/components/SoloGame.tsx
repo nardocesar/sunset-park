@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { sharedAudio } from "@/game/audio";
 import { VIEW_H, VIEW_W } from "@/game/engine/constants";
 import { parseLevel } from "@/game/engine/level";
@@ -110,13 +110,25 @@ type Props = {
 };
 
 /** Solo game: runs entirely client-side, no network. */
+function getLocaleSnapshot() {
+  return detectClientLocale();
+}
+
+function getLocaleServerSnapshot() {
+  return "en" as Locale;
+}
+
+function subscribeLocale() {
+  return () => {};
+}
+
 export default function SoloGame({ onComplete }: Props) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const [hud, setHud] = useState({ elapsed: 0, resets: 0 });
   const [cleared, setCleared] = useState<{ timeMs: number } | null>(null);
   const [muted, setMuted] = useState(false);
   const [started, setStarted] = useState(false);
-  const [locale, setLocale] = useState<Locale>("en");
+  const locale = useSyncExternalStore(subscribeLocale, getLocaleSnapshot, getLocaleServerSnapshot);
   const touch = useRef({ left: false, right: false, jump: false });
   const trackedEvents = useRef({ opened: false, startClicked: false, started: false, completed: false });
   const def = SOLO;
@@ -127,7 +139,6 @@ export default function SoloGame({ onComplete }: Props) {
       trackedEvents.current.opened = true;
       trackClientEvent("solo_opened");
     }
-    setLocale(detectClientLocale());
   }, []);
 
   useEffect(() => {
