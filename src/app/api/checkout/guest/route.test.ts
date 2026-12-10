@@ -34,6 +34,10 @@ vi.mock("@/lib/analytics", () => ({
   trackEvent: vi.fn().mockResolvedValue(undefined),
 }));
 
+vi.mock("@/lib/session", () => ({
+  getPlayerId: vi.fn().mockResolvedValue(null),
+}));
+
 describe("POST /api/checkout/guest", () => {
   beforeEach(() => {
     vi.clearAllMocks();
@@ -43,7 +47,7 @@ describe("POST /api/checkout/guest", () => {
   it("creates checkout for sunset_pass in USD", async () => {
     const request = new NextRequest("http://localhost:3000/api/checkout/guest", {
       method: "POST",
-      body: JSON.stringify({ product: "sunset_pass", placement: "apoie" }),
+      body: JSON.stringify({ product: "sunset_pass", placement: "apoie", method: "card" }),
     });
 
     const response = await POST(request);
@@ -53,7 +57,7 @@ describe("POST /api/checkout/guest", () => {
     expect(data.checkoutUrl).toBeTruthy();
   });
 
-  it("validates tip amounts", async () => {
+  it("validates tip amounts in USD", async () => {
     const request = new NextRequest("http://localhost:3000/api/checkout/guest", {
       method: "POST",
       body: JSON.stringify({ product: "tip", amountCents: 999, placement: "apoie" }),
@@ -64,10 +68,42 @@ describe("POST /api/checkout/guest", () => {
     expect(response.status).toBe(400);
   });
 
-  it("accepts valid tip amounts", async () => {
+  it("validates tip amounts in BRL", async () => {
+    process.env.STRIPE_PIX_BR = "1";
+    const { detectCountryFromHeaders } = await import("@/lib/payments");
+    vi.mocked(detectCountryFromHeaders).mockReturnValue("BR");
+
     const request = new NextRequest("http://localhost:3000/api/checkout/guest", {
       method: "POST",
-      body: JSON.stringify({ product: "tip", amountCents: 200, placement: "apoie_tip" }),
+      body: JSON.stringify({ product: "tip", amountCents: 999, placement: "apoie" }),
+    });
+
+    const response = await POST(request);
+    
+    expect(response.status).toBe(400);
+  });
+
+  it("accepts valid USD tip amounts", async () => {
+    const request = new NextRequest("http://localhost:3000/api/checkout/guest", {
+      method: "POST",
+      body: JSON.stringify({ product: "tip", amountCents: 200, placement: "apoie_tip", method: "card" }),
+    });
+
+    const response = await POST(request);
+    const data = await response.json();
+
+    expect(response.status).toBe(200);
+    expect(data.checkoutUrl).toBeTruthy();
+  });
+
+  it("accepts valid BRL tip amounts", async () => {
+    process.env.STRIPE_PIX_BR = "1";
+    const { detectCountryFromHeaders } = await import("@/lib/payments");
+    vi.mocked(detectCountryFromHeaders).mockReturnValue("BR");
+
+    const request = new NextRequest("http://localhost:3000/api/checkout/guest", {
+      method: "POST",
+      body: JSON.stringify({ product: "tip", amountCents: 500, placement: "apoie_tip", method: "pix" }),
     });
 
     const response = await POST(request);
@@ -84,12 +120,60 @@ describe("POST /api/checkout/guest", () => {
 
     const request = new NextRequest("http://localhost:3000/api/checkout/guest", {
       method: "POST",
-      body: JSON.stringify({ product: "sunset_pass" }),
+      body: JSON.stringify({ product: "sunset_pass", method: "pix" }),
     });
 
     const response = await POST(request);
     
     expect(response.status).toBe(200);
-    // Would check that currency=BRL was passed to Stripe
+  });
+
+  it("uses founder price when below 100 paid", async () => {
+    const request = new NextRequest("http://localhost:3000/api/checkout/guest", {
+      method: "POST",
+      body: JSON.stringify({ product: "sunset_pass", placement: "apoie", method: "card" }),
+    });
+
+    const response = await POST(request);
+    const data = await response.json();
+
+    expect(response.status).toBe(200);
+    expect(data.checkoutUrl).toBeTruthy();
+    
+    // The createCheckoutSession mock should be called with founder price (399 USD)
+    const { createCheckoutSession } = await import("@/lib/stripe");
+    expect(createCheckoutSession).toHaveBeenCalledWith(expect.objectContaining({
+      amountCents: 399, // Founder price in USD
+    }));
+  });
+
+  it("enforces rate limit (11th call returns 429)", async () => {
+    const { ipLimiter } = await import("@/lib/requestGuard");
+    const limiter = vi.fn();
+    
+    // First 10 calls succeed
+    for (let i = 0; i < 10; i++) {
+      limiter.mockReturnValueOnce(true);
+    }
+    // 11th call fails
+    limiter.mockReturnValueOnce(false);
+    
+    vi.mocked(ipLimiter).mockReturnValue(limiter);
+
+    // Make 11 requests
+    for (let i = 0; i < 11; i++) {
+      const request = new NextRequest("http://localhost:3000/api/checkout/guest", {
+        method: "POST",
+        body: JSON.stringify({ product: "sunset_pass", placement: "apoie" }),
+      });
+
+      const response = await POST(request);
+      
+      if (i < 10) {
+        expect(response.status).toBe(200);
+      } else {
+        expect(response.status).toBe(429);
+      }
+    }
   });
 });
