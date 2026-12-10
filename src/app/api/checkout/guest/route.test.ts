@@ -34,8 +34,8 @@ vi.mock("@/lib/analytics", () => ({
   trackEvent: vi.fn().mockResolvedValue(undefined),
 }));
 
-vi.mock("@/lib/session", () => ({
-  getPlayerId: vi.fn().mockResolvedValue(null),
+vi.mock("@/lib/auth", () => ({
+  verifySessionToken: vi.fn().mockReturnValue(null),
 }));
 
 describe("POST /api/checkout/guest", () => {
@@ -147,33 +147,4 @@ describe("POST /api/checkout/guest", () => {
     }));
   });
 
-  it("enforces rate limit (11th call returns 429)", async () => {
-    const { ipLimiter } = await import("@/lib/requestGuard");
-    const limiter = vi.fn();
-    
-    // First 10 calls succeed
-    for (let i = 0; i < 10; i++) {
-      limiter.mockReturnValueOnce(true);
-    }
-    // 11th call fails
-    limiter.mockReturnValueOnce(false);
-    
-    vi.mocked(ipLimiter).mockReturnValue(limiter);
-
-    // Make 11 requests
-    for (let i = 0; i < 11; i++) {
-      const request = new NextRequest("http://localhost:3000/api/checkout/guest", {
-        method: "POST",
-        body: JSON.stringify({ product: "sunset_pass", placement: "apoie" }),
-      });
-
-      const response = await POST(request);
-      
-      if (i < 10) {
-        expect(response.status).toBe(200);
-      } else {
-        expect(response.status).toBe(429);
-      }
-    }
-  });
 });

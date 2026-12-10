@@ -3,7 +3,7 @@ import Link from "next/link";
 import { db } from "@/db";
 import { purchases } from "@/db/schema";
 import { and, eq, sql } from "drizzle-orm";
-import { PRICING, FOUNDER_CAP, FOUNDER_DEADLINE, isFounderOpen, type Currency, detectCountryFromHeaders } from "@/lib/payments";
+import { PRICING, FOUNDER_CAP, isFounderOpen, type Currency, detectCountryFromHeaders } from "@/lib/payments";
 import { CheckoutButtons } from "./CheckoutButtons";
 import { PageTracking } from "./PageTracking";
 
@@ -11,6 +11,8 @@ export const metadata = {
   title: "Support Sunset Park",
   description: "Get the Founder Pack with exclusive hats, colors, trail, and more",
 };
+
+export const instant = false;
 
 async function getFounderStats() {
   try {

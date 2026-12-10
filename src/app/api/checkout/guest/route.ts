@@ -12,8 +12,9 @@ import {
 import { ipLimiter } from "@/lib/requestGuard";
 import { db } from "@/db";
 import { purchases } from "@/db/schema";
-import { eq, sql } from "drizzle-orm";
+import { and, eq, sql } from "drizzle-orm";
 import { trackEvent } from "@/lib/analytics";
+import { verifySessionToken } from "@/lib/auth";
 
 const checkoutLimiter = ipLimiter(600_000, 10); // 10 checkouts per 10 minutes per IP
 
@@ -76,11 +77,12 @@ export async function POST(req: NextRequest) {
     const siteUrl = process.env.SITE_URL || "http://localhost:3000";
 
     // Check if user is logged in
-    const { getPlayerId } = await import("@/lib/session");
-    const playerId = await getPlayerId(req);
+    const sessionCookie = req.cookies.get("session");
+    const userSession = sessionCookie ? verifySessionToken(sessionCookie.value) : null;
+    const playerId = userSession?.playerId;
 
     // Create Stripe checkout session
-    const session = await createCheckoutSession({
+    const stripeSession = await createCheckoutSession({
       currency,
       amountCents: priceCents,
       product,
@@ -105,7 +107,7 @@ export async function POST(req: NextRequest) {
       placement: placement || "unknown",
     });
 
-    return NextResponse.json({ checkoutUrl: session.url });
+    return NextResponse.json({ checkoutUrl: stripeSession.url });
   } catch (error) {
     console.error("Guest checkout error:", error);
     return NextResponse.json(

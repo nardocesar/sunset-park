@@ -83,7 +83,7 @@ export async function payPurchase(
       .limit(1);
 
     if (purchaseToCheck?.product === SUNSET_PASS_PRODUCT_ID && !purchaseToCheck.founderNumber) {
-      const { isFounderOpen, FOUNDER_CAP, FOUNDER_DEADLINE } = await import("@/lib/payments");
+      const { isFounderOpen, FOUNDER_CAP } = await import("@/lib/payments");
       
       // Count current paid founders
       const [countResult] = await tx

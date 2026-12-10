@@ -9,7 +9,6 @@ export const metadata: Metadata = {
 
 export default function TermsPage() {
   const abacateEnabled = isProviderEnabled("abacatepay");
-  const stripeEnabled = isProviderEnabled("stripe");
   const stripePix = process.env.STRIPE_PIX_BR === "1";
   
   return (

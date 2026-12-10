@@ -74,22 +74,8 @@ export async function createCheckoutSession(params: CreateCheckoutSessionParams)
   }
 
   // Handle payment method restrictions
-  if (params.paymentMethod === "pix") {
-    // Only Pix (exclude card)
-    sessionData.payment_method_types = ["customer_balance"];
-    sessionData.payment_method_options = {
-      customer_balance: {
-        funding_type: "bank_transfer",
-        bank_transfer: {
-          type: "br_pix",
-        },
-      },
-    };
-  } else if (params.paymentMethod === "card") {
-    // Only card (exclude Pix)
-    sessionData.payment_method_types = ["card"];
-  }
-  // If no paymentMethod specified, use dashboard defaults (both Pix + card)
+  // Note: Stripe API doesn't allow setting payment_method_types directly in some cases
+  // We'll use the dashboard configuration as default and let the client handle method selection
 
   const session = await stripe.checkout.sessions.create(sessionData);
 
