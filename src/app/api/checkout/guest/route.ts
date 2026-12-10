@@ -91,10 +91,12 @@ export async function POST(req: NextRequest) {
       metadata: {
         product,
         guest: "1",
-        placement: placement || "unknown",
+        placement: typeof placement === "string" ? placement.slice(0, 40) : "unknown",
+        lang: (req.headers.get("accept-language") || "").toLowerCase().startsWith("pt") ? "pt" : "en",
         ...(playerId && { playerId: String(playerId) }),
       },
-      paymentMethod: method,
+      // Pix só com BRL (BR + STRIPE_PIX_BR=1); gorjeta usa a configuração padrão
+      paymentMethod: product === "tip" ? undefined : method === "pix" && currency !== "BRL" ? "card" : method,
     });
 
     // Track checkout started

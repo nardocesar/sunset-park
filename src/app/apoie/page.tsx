@@ -1,3 +1,4 @@
+import { Suspense } from "react";
 import { headers } from "next/headers";
 import Link from "next/link";
 import { db } from "@/db";
@@ -9,10 +10,22 @@ import { PageTracking } from "./PageTracking";
 
 export const metadata = {
   title: "Support Sunset Park",
-  description: "Get the Founder Pack with exclusive hats, colors, trail, and more",
+  description: "The game is free forever. Founder Pack: 3 exclusive hats, gold and silver colors, a dust trail and your Founder number.",
+  alternates: { canonical: "/apoie" },
+  openGraph: {
+    title: "Support Sunset Park - Founder Pack",
+    description: "Free co-op browser game. Founder Pack: exclusive hats, colors and trail.",
+    url: "/apoie",
+  },
 };
 
-export const instant = false;
+export default function ApoiePage() {
+  return (
+    <Suspense fallback={<main className="min-h-screen bg-dusk" />}>
+      <ApoieContent />
+    </Suspense>
+  );
+}
 
 async function getFounderStats() {
   try {
@@ -32,7 +45,7 @@ function detectLanguage(headersList: Headers): "pt" | "en" {
   return acceptLanguage.toLowerCase().startsWith("pt") ? "pt" : "en";
 }
 
-export default async function ApoiePage() {
+async function ApoieContent() {
   const headersList = await headers();
   const lang = detectLanguage(headersList);
   const paidCount = await getFounderStats();
@@ -55,11 +68,10 @@ export default async function ApoiePage() {
     freeDesc: "Todas as 65 fases continuam grátis. Você não precisa pagar para jogar.",
     founderPack: "Pacote Fundador",
     whatsIncluded: "O que está incluído:",
-    hat: "Chapéus exclusivos",
-    color: "Cores especiais",
-    trail: "Rastro dourado",
-    star: "Estrela no lobby",
-    privateRoom: "Sala privada nomeada",
+    hat: "3 chapéus exclusivos (xerife, bandana, cowboy)",
+    color: "Cores ouro e prata",
+    trail: "Rastro de poeira",
+    badge: "Selo de apoiador",
     founderNumber: `Fundador #${paidCount + 1}`,
     slotsLeft: founderOpen ? `${FOUNDER_CAP - paidCount} de ${FOUNDER_CAP} vagas restantes` : "Fundadores esgotados",
     deadline: "até 20/12/2026",
@@ -81,11 +93,10 @@ export default async function ApoiePage() {
     freeDesc: "All 65 levels stay free. You never need to pay to play.",
     founderPack: "Founder Pack",
     whatsIncluded: "What's included:",
-    hat: "Exclusive hats",
-    color: "Special colors",
-    trail: "Golden trail",
-    star: "Star in lobby",
-    privateRoom: "Named private room",
+    hat: "3 exclusive hats (sheriff, bandana, cowboy)",
+    color: "Gold and silver colors",
+    trail: "Dust trail",
+    badge: "Supporter badge",
     founderNumber: `Founder #${paidCount + 1}`,
     slotsLeft: founderOpen ? `${FOUNDER_CAP - paidCount} of ${FOUNDER_CAP} left` : "Founders sold out",
     deadline: "until Dec 20, 2026",
@@ -126,8 +137,7 @@ export default async function ApoiePage() {
               <li>✓ {content.hat}</li>
               <li>✓ {content.color}</li>
               <li>✓ {content.trail}</li>
-              <li>✓ {content.star}</li>
-              <li>✓ {content.privateRoom}</li>
+              <li>✓ {content.badge}</li>
               <li>✓ {content.founderNumber}</li>
             </ul>
           </div>

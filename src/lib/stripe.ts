@@ -73,9 +73,12 @@ export async function createCheckoutSession(params: CreateCheckoutSessionParams)
     sessionData.customer_email = params.customerEmail;
   }
 
-  // Handle payment method restrictions
-  // Note: Stripe API doesn't allow setting payment_method_types directly in some cases
-  // We'll use the dashboard configuration as default and let the client handle method selection
+  // Botão escolhido no /apoie. Nesta versão da API `payment_method_types` não existe mais;
+  // `allowed_payment_method_types` restringe a sessão. Só em BRL (Pix não existe em USD);
+  // em USD fica a configuração padrão da conta.
+  if (params.paymentMethod && params.currency.toUpperCase() === "BRL") {
+    sessionData.allowed_payment_method_types = [params.paymentMethod];
+  }
 
   const session = await stripe.checkout.sessions.create(sessionData);
 

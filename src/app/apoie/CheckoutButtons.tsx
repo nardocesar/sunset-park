@@ -50,11 +50,8 @@ export function CheckoutButtons({
     }
 
     try {
-      const body: Record<string, unknown> = {
-        product,
-        placement,
-        method,
-      };
+      const body: Record<string, unknown> = { product, placement };
+      if (product !== "tip") body.method = method;
 
       if (amountCents) {
         body.amountCents = amountCents;
@@ -67,8 +64,8 @@ export function CheckoutButtons({
       });
 
       if (!response.ok) {
-        const data = await response.json();
-        throw new Error(data.error || "Checkout failed");
+        const data = await response.json().catch(() => ({}));
+        throw new Error(response.status === 429 ? "Too many attempts, try again in a few minutes" : data.error || "Checkout failed");
       }
 
       const data = await response.json();

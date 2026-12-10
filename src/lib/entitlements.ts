@@ -84,7 +84,9 @@ export async function payPurchase(
 
     if (purchaseToCheck?.product === SUNSET_PASS_PRODUCT_ID && !purchaseToCheck.founderNumber) {
       const { isFounderOpen, FOUNDER_CAP } = await import("@/lib/payments");
-      
+      // trava antes de contar: dois pagamentos simultâneos não pegam o mesmo número
+      await tx.execute(sql`select pg_advisory_xact_lock(hashtext('founder_number'))`);
+
       // Count current paid founders
       const [countResult] = await tx
         .select({ count: sql<number>`cast(count(*) as int)` })
@@ -93,8 +95,6 @@ export async function payPurchase(
       const paidCount = countResult?.count || 0;
 
       if (isFounderOpen(new Date(), paidCount)) {
-        // Advisory lock to prevent race conditions on founder_number assignment
-        await tx.execute(sql`select pg_advisory_xact_lock(hashtext('founder_number'))`);
         
         // Get the next founder number
         const [maxResult] = await tx

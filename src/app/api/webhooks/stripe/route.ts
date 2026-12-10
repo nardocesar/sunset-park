@@ -6,6 +6,7 @@ import { and, eq } from "drizzle-orm";
 import { trackEvent } from "@/lib/analytics";
 import { payPurchase, undoPurchase } from "@/lib/entitlements";
 import { sendOwnerNotification } from "@/lib/email";
+import { fulfillStripeCheckout, sendDeliveryEmail } from "@/lib/fulfillment";
 import Stripe from "stripe";
 
 export async function POST(req: NextRequest) {
@@ -130,153 +131,32 @@ export async function POST(req: NextRequest) {
     }
   }
 
-  // Handle checkout.session.completed
-  if (eventType === "checkout.session.completed") {
+  // Pagamento concluído (cartão no completed; Pix no async_payment_succeeded). Convidado
+  // não tem compra criada antes: fulfillStripeCheckout cria a linha (idempotente) e concede.
+  if (eventType === "checkout.session.completed" || eventType === "checkout.session.async_payment_succeeded") {
     const session = event.data.object as Stripe.Checkout.Session;
-    const checkoutId = session.id;
-    let playerId = session.metadata?.playerId;
-    const product = session.metadata?.product;
-    const isGuest = session.metadata?.guest === "1";
-    const paymentIntentId = typeof session.payment_intent === "string" ? session.payment_intent : null;
-
-    // Guest checkout: find or create player by email
-    if (isGuest && !playerId) {
-      const email = session.customer_details?.email;
-      if (!email) {
-        // No email - log and return 200 (don't return 400)
-        console.warn(`Guest checkout ${checkoutId} has no email - cannot create player`);
-        return ok();
-      }
-
-      try {
-        const { findOrCreatePlayerByEmail } = await import("@/lib/players");
-        const player = await findOrCreatePlayerByEmail(email);
-        playerId = String(player.id);
-        console.log(`Guest checkout: found/created player ${playerId} for email ${email}`);
-      } catch (error) {
-        console.error(`Failed to find/create player for email ${email}:`, error);
-        return NextResponse.json({ error: "Database error" }, { status: 500 });
+    const isPaid = eventType === "checkout.session.async_payment_succeeded" || session.payment_status === "paid";
+    let result;
+    try {
+      result = await fulfillStripeCheckout(session, event, { paid: isPaid });
+    } catch (error) {
+      console.error(`Failed to fulfill checkout ${session.id}:`, error);
+      return NextResponse.json({ error: "Database error" }, { status: 500 });
+    }
+    if (result.kind === "skipped") console.warn(`Checkout ${session.id} skipped: ${result.reason}`);
+    else if (result.kind === "pending") console.log(`Checkout ${session.id} awaiting async payment`);
+    else if (result.kind === "already") console.log(`Checkout ${session.id} already fulfilled`);
+    else {
+      await paid(result.purchase, `${eventType} ${session.id}`);
+      if (result.purchase.product === "sunset_pass") {
+        try {
+          await sendDeliveryEmail(result.purchase, session.metadata?.lang === "pt" ? "pt" : "en");
+        } catch (error) {
+          // o Pass já foi concedido; o comprador ainda entra pelo login normal com o e-mail
+          console.error(`Delivery email failed for purchase ${result.purchase.id}:`, error);
+        }
       }
     }
-
-    if (!playerId || !product) {
-      // Log but don't return 400
-      console.warn(`Missing playerId or product in checkout session ${checkoutId}`);
-      return ok();
-    }
-
-    // Check if purchase already exists for this checkout
-    const [existingPurchase] = await db
-      .select()
-      .from(purchases)
-      .where(eq(purchases.stripeCheckoutId, checkoutId))
-      .limit(1);
-
-    // Create purchase if it doesn't exist (guest checkout without logged-in creation)
-    if (!existingPurchase) {
-      try {
-        await db.insert(purchases).values({
-          playerId,
-          product,
-          provider: "stripe",
-          currency: session.currency?.toUpperCase() || "USD",
-          amountCents: session.amount_total || 0,
-          stripeCheckoutId: checkoutId,
-          stripePaymentIntentId: paymentIntentId,
-          status: session.payment_status === "paid" ? "paid" : "pending",
-          paidAt: session.payment_status === "paid" ? new Date() : null,
-          rawEvent: event,
-        }).onConflictDoNothing();
-        console.log(`Created purchase for guest checkout ${checkoutId}`);
-      } catch (error) {
-        console.error(`Failed to create purchase for checkout ${checkoutId}:`, error);
-        return NextResponse.json({ error: "Database error" }, { status: 500 });
-      }
-    }
-
-    // Only grant if payment is complete (not async pending)
-    if (session.payment_status === "paid") {
-      const purchase = await payPurchase(eq(purchases.stripeCheckoutId, checkoutId), {
-        paidAt: new Date(),
-        stripePaymentIntentId: paymentIntentId,
-        rawEvent: event,
-      });
-      await paid(purchase, `checkout ${checkoutId}`);
-    } else {
-      // Payment is not complete yet (e.g. async payment pending)
-      console.log(`Checkout ${checkoutId} completed but payment_status is ${session.payment_status} - waiting for async payment`);
-      await db
-        .update(purchases)
-        .set({ stripePaymentIntentId: paymentIntentId, rawEvent: event })
-        .where(and(eq(purchases.stripeCheckoutId, checkoutId), eq(purchases.status, "pending")));
-    }
-    return ok();
-  }
-
-  // Handle checkout.session.async_payment_succeeded (for async payment methods)
-  if (eventType === "checkout.session.async_payment_succeeded") {
-    const session = event.data.object as Stripe.Checkout.Session;
-    const checkoutId = session.id;
-    let playerId = session.metadata?.playerId;
-    const product = session.metadata?.product;
-    const isGuest = session.metadata?.guest === "1";
-    const paymentIntentId = typeof session.payment_intent === "string" ? session.payment_intent : null;
-
-    // Guest checkout: find or create player by email (same as checkout.session.completed)
-    if (isGuest && !playerId) {
-      const email = session.customer_details?.email;
-      if (!email) {
-        console.warn(`Async payment ${checkoutId} has no email - cannot create player`);
-        return ok();
-      }
-
-      try {
-        const { findOrCreatePlayerByEmail } = await import("@/lib/players");
-        const player = await findOrCreatePlayerByEmail(email);
-        playerId = String(player.id);
-        console.log(`Async payment: found/created player ${playerId} for email ${email}`);
-      } catch (error) {
-        console.error(`Failed to find/create player for email ${email}:`, error);
-        return NextResponse.json({ error: "Database error" }, { status: 500 });
-      }
-    }
-
-    if (!playerId || !product) {
-      console.warn(`Missing playerId or product in async payment ${checkoutId}`);
-      return ok();
-    }
-
-    // Check if purchase already exists
-    const [existingPurchase] = await db
-      .select()
-      .from(purchases)
-      .where(eq(purchases.stripeCheckoutId, checkoutId))
-      .limit(1);
-
-    // Create purchase if it doesn't exist
-    if (!existingPurchase) {
-      try {
-        await db.insert(purchases).values({
-          playerId,
-          product,
-          provider: "stripe",
-          currency: session.currency?.toUpperCase() || "USD",
-          amountCents: session.amount_total || 0,
-          stripeCheckoutId: checkoutId,
-          stripePaymentIntentId: paymentIntentId,
-          status: "paid",
-          paidAt: new Date(),
-          rawEvent: event,
-        }).onConflictDoNothing();
-        console.log(`Created purchase for async payment ${checkoutId}`);
-      } catch (error) {
-        console.error(`Failed to create purchase for async payment ${checkoutId}:`, error);
-        return NextResponse.json({ error: "Database error" }, { status: 500 });
-      }
-    }
-
-    const purchase = await payPurchase(eq(purchases.stripeCheckoutId, checkoutId), { paidAt: new Date(), rawEvent: event });
-    await paid(purchase, `async checkout ${checkoutId}`);
     return ok();
   }
 

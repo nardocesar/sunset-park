@@ -61,7 +61,11 @@ export const purchases = pgTable("purchases", {
   founderDisplayName: text("founder_display_name"), // Optional name for /founders page
   rawEvent: jsonb("raw_event"),
   createdAt: timestamp("created_at").notNull().defaultNow(),
-});
+}, (t) => [
+  // uma compra por sessão de checkout: entrega repetida do webhook não duplica
+  uniqueIndex("purchases_stripe_checkout_id_unique").on(t.stripeCheckoutId),
+  uniqueIndex("purchases_founder_number_unique").on(t.founderNumber),
+]);
 
 // Player cosmetics ownership (Sunset Pass grants these)
 export const playerCosmetics = pgTable(
