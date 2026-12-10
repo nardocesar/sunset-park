@@ -1,7 +1,6 @@
 "use client";
 
 import { useState } from "react";
-import { detectLocale } from "@/lib/i18n";
 
 interface Props {
   onClose: () => void;

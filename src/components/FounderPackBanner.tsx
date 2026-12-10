@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState } from "react";
 import Link from "next/link";
 import { trackClientEvent } from "@/lib/trackClientEvent";
 
@@ -8,19 +8,15 @@ const DISMISS_KEY = "founder_pack_banner_dismissed";
 const DISMISS_DURATION = 7 * 24 * 60 * 60 * 1000; // 7 days
 
 export default function FounderPackBanner() {
-  const [dismissed, setDismissed] = useState(true); // Start as dismissed to avoid flash
-
-  useEffect(() => {
+  const [dismissed, setDismissed] = useState(() => {
+    if (typeof window === "undefined") return true;
     const dismissedAt = localStorage.getItem(DISMISS_KEY);
     if (dismissedAt) {
       const dismissTime = parseInt(dismissedAt, 10);
-      if (Date.now() - dismissTime < DISMISS_DURATION) {
-        setDismissed(true);
-        return;
-      }
+      return Date.now() - dismissTime < DISMISS_DURATION;
     }
-    setDismissed(false);
-  }, []);
+    return false;
+  });
 
   const handleDismiss = () => {
     const now = Date.now();
