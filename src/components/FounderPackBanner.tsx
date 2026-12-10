@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useSyncExternalStore } from "react";
 import Link from "next/link";
 import { trackClientEvent } from "@/lib/trackClientEvent";
 import { detectClientLocale, t, type Locale } from "@/lib/i18n";
@@ -8,36 +8,44 @@ import { detectClientLocale, t, type Locale } from "@/lib/i18n";
 const DISMISS_KEY = "founder_pack_banner_dismissed";
 const DISMISS_DURATION = 7 * 24 * 60 * 60 * 1000; // 7 days
 
-export default function FounderPackBanner() {
-  const [state, setState] = useState<{ dismissed: boolean; locale: Locale; showDeadline: boolean } | null>(null);
-
-  useEffect(() => {
-    const clientLocale = detectClientLocale();
-    const now = new Date();
-    const deadlineDate = new Date("2026-12-21T03:00:00Z");
-    const shouldShowDeadline = now < deadlineDate;
-    
-    const dismissedAt = localStorage.getItem(DISMISS_KEY);
-    let shouldDismiss = true;
-    if (dismissedAt) {
-      const dismissTime = parseInt(dismissedAt, 10);
-      if (Date.now() - dismissTime >= DISMISS_DURATION) {
-        shouldDismiss = false;
-      }
-    } else {
+function getSnapshot() {
+  const clientLocale = detectClientLocale();
+  const now = new Date();
+  const deadlineDate = new Date("2026-12-21T03:00:00Z");
+  const shouldShowDeadline = now < deadlineDate;
+  
+  const dismissedAt = localStorage.getItem(DISMISS_KEY);
+  let shouldDismiss = true;
+  if (dismissedAt) {
+    const dismissTime = parseInt(dismissedAt, 10);
+    if (Date.now() - dismissTime >= DISMISS_DURATION) {
       shouldDismiss = false;
     }
-    
-    setState({ dismissed: shouldDismiss, locale: clientLocale, showDeadline: shouldShowDeadline });
-  }, []);
+  } else {
+    shouldDismiss = false;
+  }
+  
+  return { dismissed: shouldDismiss, locale: clientLocale, showDeadline: shouldShowDeadline };
+}
+
+function getServerSnapshot() {
+  return { dismissed: true, locale: "en" as Locale, showDeadline: false };
+}
+
+function subscribe() {
+  return () => {};
+}
+
+export default function FounderPackBanner() {
+  const state = useSyncExternalStore(subscribe, getSnapshot, getServerSnapshot);
 
   const handleDismiss = () => {
     const now = Date.now();
     localStorage.setItem(DISMISS_KEY, now.toString());
-    setState(prev => prev ? { ...prev, dismissed: true } : null);
+    window.location.reload();
   };
 
-  if (!state || state.dismissed) return null;
+  if (state.dismissed) return null;
 
   return (
     <div className="relative w-full max-w-sm bg-gold/10 border border-gold/30 rounded-lg p-3 text-sm">

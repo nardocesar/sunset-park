@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
 import { MAX_PLAYERS } from "@/game/engine/constants";
 import { LEVELS, WORLDS } from "@/game/levels";
 import { COWBOY_NAMES, PLAYER_COLORS } from "@/game/render";
@@ -11,6 +11,18 @@ import Portrait from "./Portrait";
 
 type Props = { room: RoomView; you: string; send: (msg: ClientMsg) => void; hasSunsetPass?: boolean };
 
+function getLocaleSnapshot() {
+  return detectClientLocale();
+}
+
+function getLocaleServerSnapshot() {
+  return "en" as Locale;
+}
+
+function subscribeLocale() {
+  return () => {};
+}
+
 /** Online lobby: each player chooses their cowboy; host picks level and starts. */
 export default function RoomLobby({ room, you, send, hasSunsetPass }: Props) {
   const me = room.members.find((m) => m.id === you);
@@ -19,11 +31,7 @@ export default function RoomLobby({ room, you, send, hasSunsetPass }: Props) {
   const online = room.members.filter((m) => m.online).length;
   const picked = LEVELS.find((l) => l.slug === room.slug);
   const [copied, setCopied] = useState(false);
-  const [locale, setLocale] = useState<Locale>("en");
-  
-  useEffect(() => {
-    setLocale(detectClientLocale());
-  }, []);
+  const locale = useSyncExternalStore(subscribeLocale, getLocaleSnapshot, getLocaleServerSnapshot);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
