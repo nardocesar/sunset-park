@@ -1,11 +1,16 @@
 import Title from "@/components/Title";
 import Footer from "@/components/Footer";
 import StructuredData from "@/components/StructuredData";
-import { isProviderEnabled } from "@/lib/payments";
+import { isProviderEnabled, PRICING } from "@/lib/payments";
 
 export default function Home() {
   const abacateEnabled = isProviderEnabled("abacatepay");
   const stripeEnabled = isProviderEnabled("stripe");
+  const stripePix = process.env.STRIPE_PIX_BR === "1";
+  
+  // Format founder prices
+  const priceUSD = `US$ ${(PRICING.founder.USD / 100).toFixed(2)}`;
+  const priceBRL = `R$ ${(PRICING.founder.BRL / 100).toFixed(2).replace('.', ',')}`;
   
   return (
     <>
@@ -52,9 +57,9 @@ export default function Home() {
               </li>
             </ul>
 
-            <h3 className="text-2xl font-western text-gold">Free with optional Sunset Pass</h3>
+            <h3 className="text-2xl font-western text-gold">Free with optional Founder Pack</h3>
             <p>
-              All 65 levels are free forever. The optional Sunset Pass {abacateEnabled ? "(R$ 9.90 via Pix, Brazil only)" : stripeEnabled ? "(US$ 4.99 by card)" : ""} adds exclusive hats, extra
+              All 65 levels are free forever. The optional Founder Pack {stripePix && stripeEnabled ? `(${priceBRL} via Pix or ${priceUSD} by card)` : abacateEnabled ? `(${priceBRL} via Pix, Brazil only)` : stripeEnabled ? `(${priceUSD} by card)` : ""} adds exclusive hats, extra
               colors, supporter badge, and private rooms with custom names.
             </p>
           </div>

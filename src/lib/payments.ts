@@ -11,20 +11,48 @@ export interface PaymentConfig {
   priceCents: number;
 }
 
+// Founder Pack configuration
+export const FOUNDER_DEADLINE = new Date("2026-12-20T23:59:59-03:00");
+export const FOUNDER_CAP = 100;
+
 // Pricing configuration - single source of truth
 export const PRICING = {
-  sunset_pass: {
-    BRL: 990, // R$ 9,90 (was R$ 24,90 in the original context, but the code shows 990)
-    USD: 499, // US$ 4,99
+  founder: {
+    BRL: 1490, // R$ 14,90
+    USD: 399,  // US$ 3,99
+  },
+  regular: {
+    BRL: 2490, // R$ 24,90
+    USD: 699,  // US$ 6,99
+  },
+  tips: {
+    BRL: [500, 1000, 2500], // R$ 5, 10, 25
+    USD: [200, 500, 1000],  // US$ 2, 5, 10
   },
 } as const;
 
+// Check if founder pricing is still available
+export function isFounderOpen(now: Date, paidCount: number): boolean {
+  return now < FOUNDER_DEADLINE && paidCount < FOUNDER_CAP;
+}
+
 // Get price for a product in a given currency
-export function getPrice(product: string, currency: Currency): number {
+export function getPrice(product: string, currency: Currency, paidCount: number, now: Date = new Date()): number {
   if (product === SUNSET_PASS_PRODUCT_ID) {
-    return PRICING.sunset_pass[currency];
+    const tier = isFounderOpen(now, paidCount) ? "founder" : "regular";
+    return PRICING[tier][currency];
+  }
+  if (product === "tip") {
+    // Tips don't have a fixed price - validated separately
+    throw new Error("Tips require an explicit amountCents");
   }
   throw new Error(`Unknown product: ${product}`);
+}
+
+// Validate tip amount
+export function isValidTipAmount(amountCents: number, currency: Currency): boolean {
+  const validAmounts = PRICING.tips[currency] as readonly number[];
+  return validAmounts.includes(amountCents);
 }
 
 // Check if a payment provider is enabled
@@ -84,7 +112,7 @@ export function getPaymentConfig(country: string | null, preferredProvider?: Pay
     return {
       provider: preferredProvider,
       currency,
-      priceCents: getPrice(SUNSET_PASS_PRODUCT_ID, currency),
+      priceCents: getPrice(SUNSET_PASS_PRODUCT_ID, currency, 0), // Pass 0 for paidCount in legacy code
     };
   }
 
@@ -93,7 +121,7 @@ export function getPaymentConfig(country: string | null, preferredProvider?: Pay
     return {
       provider: "abacatepay",
       currency: "BRL",
-      priceCents: getPrice(SUNSET_PASS_PRODUCT_ID, "BRL"),
+      priceCents: getPrice(SUNSET_PASS_PRODUCT_ID, "BRL", 0), // Pass 0 for paidCount in legacy code
     };
   }
 
@@ -101,7 +129,7 @@ export function getPaymentConfig(country: string | null, preferredProvider?: Pay
     return {
       provider: "stripe",
       currency: "USD",
-      priceCents: getPrice(SUNSET_PASS_PRODUCT_ID, "USD"),
+      priceCents: getPrice(SUNSET_PASS_PRODUCT_ID, "USD", 0), // Pass 0 for paidCount in legacy code
     };
   }
 
@@ -110,7 +138,7 @@ export function getPaymentConfig(country: string | null, preferredProvider?: Pay
     return {
       provider: "abacatepay",
       currency: "BRL",
-      priceCents: getPrice(SUNSET_PASS_PRODUCT_ID, "BRL"),
+      priceCents: getPrice(SUNSET_PASS_PRODUCT_ID, "BRL", 0), // Pass 0 for paidCount in legacy code
     };
   }
 

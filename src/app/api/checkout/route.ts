@@ -7,12 +7,14 @@ import {
   detectCountryFromHeaders,
   isProviderEnabled,
   SUNSET_PASS_PRODUCT_ID,
+  getPrice,
   type PaymentProvider,
+  type Currency,
 } from "@/lib/payments";
 import { verifySessionToken } from "@/lib/auth";
 import { db } from "@/db";
 import { players, purchases } from "@/db/schema";
-import { eq, and } from "drizzle-orm";
+import { eq, and, sql } from "drizzle-orm";
 import { trackEvent } from "@/lib/analytics";
 
 export async function POST(req: NextRequest) {
@@ -66,6 +68,16 @@ export async function POST(req: NextRequest) {
     const country = detectCountryFromHeaders(req.headers);
     const paymentConfig = getPaymentConfig(country, preferredProvider);
 
+    // Get current paid count for founder pricing (count only paid sunset_pass purchases)
+    const [countResult] = await db
+      .select({ count: sql<number>`cast(count(*) as int)` })
+      .from(purchases)
+      .where(and(eq(purchases.product, SUNSET_PASS_PRODUCT_ID), eq(purchases.status, "paid")));
+    const paidCount = countResult?.count || 0;
+
+    // Calculate the actual price based on current state
+    const priceCents = getPrice(SUNSET_PASS_PRODUCT_ID, paymentConfig.currency as Currency, paidCount);
+
     const siteUrl = process.env.SITE_URL || "http://localhost:3000";
 
     if (paymentConfig.provider === "abacatepay") {
@@ -80,7 +92,7 @@ export async function POST(req: NextRequest) {
             name: "Sunset Pass",
             description: "Chapéus, cores extras e salas privadas / Hats, extra colors and private rooms",
             quantity: 1,
-            price: paymentConfig.priceCents,
+            price: priceCents,
           },
         ],
         returnUrl: `${siteUrl}/?checkout=success`,
@@ -103,7 +115,7 @@ export async function POST(req: NextRequest) {
         currency: "BRL",
         abacateCheckoutId: response.data.id,
         status: "pending",
-        amountCents: paymentConfig.priceCents,
+        amountCents: priceCents,
       });
 
       // Track checkout_started event
@@ -111,7 +123,7 @@ export async function POST(req: NextRequest) {
         product: SUNSET_PASS_PRODUCT_ID,
         provider: "abacatepay",
         currency: "BRL",
-        amountCents: paymentConfig.priceCents,
+        amountCents: priceCents,
       });
 
       return NextResponse.json({
@@ -124,7 +136,7 @@ export async function POST(req: NextRequest) {
       const stripeSession = await createCheckoutSession({
         productName: "Sunset Pass",
         productDescription: "Exclusive hats, extra colors, supporter badge and private rooms with custom names",
-        priceCents: paymentConfig.priceCents,
+        priceCents: priceCents,
         currency: paymentConfig.currency,
         customerEmail: player.email,
         successUrl: `${siteUrl}/?checkout=success`,
@@ -143,7 +155,7 @@ export async function POST(req: NextRequest) {
         currency: paymentConfig.currency,
         stripeCheckoutId: stripeSession.id,
         status: "pending",
-        amountCents: paymentConfig.priceCents,
+        amountCents: priceCents,
       });
 
       // Track checkout_started event
@@ -151,7 +163,7 @@ export async function POST(req: NextRequest) {
         product: SUNSET_PASS_PRODUCT_ID,
         provider: "stripe",
         currency: paymentConfig.currency,
-        amountCents: paymentConfig.priceCents,
+        amountCents: priceCents,
       });
 
       return NextResponse.json({

@@ -38,13 +38,20 @@ describe("Payment integration", () => {
     expect(paymentsEnabled()).toBe(true);
   });
 
-  it("should have correct Sunset Pass prices", () => {
-    expect(PRICING.sunset_pass.BRL).toBe(990); // R$ 9.90
-    expect(PRICING.sunset_pass.USD).toBe(499); // US$ 4.99
+  it("should have correct Founder Pack prices", () => {
+    expect(PRICING.founder.BRL).toBe(1490); // R$ 14.90
+    expect(PRICING.founder.USD).toBe(399);  // US$ 3.99
+    expect(PRICING.regular.BRL).toBe(2490); // R$ 24.90
+    expect(PRICING.regular.USD).toBe(699);  // US$ 6.99
   });
 
-  it("should get price for a product", () => {
-    expect(getPrice("sunset_pass", "BRL")).toBe(990);
-    expect(getPrice("sunset_pass", "USD")).toBe(499);
+  it("should get price for a product (founder pricing when < 100 sold)", () => {
+    expect(getPrice("sunset_pass", "BRL", 0)).toBe(1490);  // Founder
+    expect(getPrice("sunset_pass", "USD", 0)).toBe(399);   // Founder
+  });
+
+  it("should get regular price when founder cap reached", () => {
+    expect(getPrice("sunset_pass", "BRL", 100)).toBe(2490); // Regular
+    expect(getPrice("sunset_pass", "USD", 100)).toBe(699);  // Regular
   });
 });

@@ -6,6 +6,7 @@ import { and, eq } from "drizzle-orm";
 import { trackEvent } from "@/lib/analytics";
 import { payPurchase, undoPurchase } from "@/lib/entitlements";
 import { sendOwnerNotification } from "@/lib/email";
+import { fulfillStripeCheckout, sendDeliveryEmail } from "@/lib/fulfillment";
 import Stripe from "stripe";
 
 export async function POST(req: NextRequest) {
@@ -49,6 +50,33 @@ export async function POST(req: NextRequest) {
     if (purchase.product === "sunset_pass") {
       console.log(`Granted Sunset Pass to player ${purchase.playerId} via Stripe (${how})`);
       await trackEvent("pass_paid", undefined, {
+        product: purchase.product,
+        provider: "stripe",
+        currency: purchase.currency,
+        amountCents: purchase.amountCents,
+        founderNumber: purchase.founderNumber || undefined,
+      });
+
+      // Fire-and-forget owner notification
+      (async () => {
+        try {
+          const [player] = await db.select().from(players).where(eq(players.id, purchase.playerId)).limit(1);
+          if (player) {
+            await sendOwnerNotification({
+              eventType: "payment",
+              amountCents: purchase.amountCents,
+              currency: purchase.currency,
+              provider: "stripe",
+              playerEmail: player.email,
+            });
+          }
+        } catch (error) {
+          console.error("Failed to send owner notification:", error);
+        }
+      })();
+    } else if (purchase.product === "tip") {
+      console.log(`Recorded tip from player ${purchase.playerId} via Stripe (${how})`);
+      await trackEvent("tip_paid", undefined, {
         product: purchase.product,
         provider: "stripe",
         currency: purchase.currency,
@@ -103,43 +131,32 @@ export async function POST(req: NextRequest) {
     }
   }
 
-  // Handle checkout.session.completed
-  if (eventType === "checkout.session.completed") {
+  // Pagamento concluído (cartão no completed; Pix no async_payment_succeeded). Convidado
+  // não tem compra criada antes: fulfillStripeCheckout cria a linha (idempotente) e concede.
+  if (eventType === "checkout.session.completed" || eventType === "checkout.session.async_payment_succeeded") {
     const session = event.data.object as Stripe.Checkout.Session;
-    const checkoutId = session.id;
-    const playerId = session.metadata?.playerId;
-    const product = session.metadata?.product;
-    const paymentIntentId = typeof session.payment_intent === "string" ? session.payment_intent : null;
-
-    if (!playerId || !product) {
-      console.error(`Missing metadata in checkout session ${checkoutId}`);
-      return NextResponse.json({ error: "Missing metadata" }, { status: 400 });
+    const isPaid = eventType === "checkout.session.async_payment_succeeded" || session.payment_status === "paid";
+    let result;
+    try {
+      result = await fulfillStripeCheckout(session, event, { paid: isPaid });
+    } catch (error) {
+      console.error(`Failed to fulfill checkout ${session.id}:`, error);
+      return NextResponse.json({ error: "Database error" }, { status: 500 });
     }
-
-    // Only grant if payment is complete (not async pending)
-    if (session.payment_status === "paid") {
-      const purchase = await payPurchase(eq(purchases.stripeCheckoutId, checkoutId), {
-        paidAt: new Date(),
-        stripePaymentIntentId: paymentIntentId,
-        rawEvent: event,
-      });
-      await paid(purchase, `checkout ${checkoutId}`);
-    } else {
-      // Payment is not complete yet (e.g. async payment pending)
-      console.log(`Checkout ${checkoutId} completed but payment_status is ${session.payment_status} - waiting for async payment`);
-      await db
-        .update(purchases)
-        .set({ stripePaymentIntentId: paymentIntentId, rawEvent: event })
-        .where(and(eq(purchases.stripeCheckoutId, checkoutId), eq(purchases.status, "pending")));
+    if (result.kind === "skipped") console.warn(`Checkout ${session.id} skipped: ${result.reason}`);
+    else if (result.kind === "pending") console.log(`Checkout ${session.id} awaiting async payment`);
+    else if (result.kind === "already") console.log(`Checkout ${session.id} already fulfilled`);
+    else {
+      await paid(result.purchase, `${eventType} ${session.id}`);
+      if (result.purchase.product === "sunset_pass") {
+        try {
+          await sendDeliveryEmail(result.purchase, session.metadata?.lang === "pt" ? "pt" : "en");
+        } catch (error) {
+          // o Pass já foi concedido; o comprador ainda entra pelo login normal com o e-mail
+          console.error(`Delivery email failed for purchase ${result.purchase.id}:`, error);
+        }
+      }
     }
-    return ok();
-  }
-
-  // Handle checkout.session.async_payment_succeeded (for async payment methods)
-  if (eventType === "checkout.session.async_payment_succeeded") {
-    const session = event.data.object as Stripe.Checkout.Session;
-    const purchase = await payPurchase(eq(purchases.stripeCheckoutId, session.id), { paidAt: new Date(), rawEvent: event });
-    await paid(purchase, `async checkout ${session.id}`);
     return ok();
   }
 
