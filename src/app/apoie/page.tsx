@@ -1,7 +1,6 @@
 import { Suspense } from "react";
 import { headers } from "next/headers";
 import Link from "next/link";
-import type { Metadata } from "next";
 import { db } from "@/db";
 import { purchases } from "@/db/schema";
 import { and, eq, sql } from "drizzle-orm";
@@ -9,27 +8,19 @@ import { PRICING, FOUNDER_CAP, isFounderOpen, type Currency, detectCountryFromHe
 import { CheckoutButtons } from "./CheckoutButtons";
 import { PageTracking } from "./PageTracking";
 
-export async function generateMetadata(): Promise<Metadata> {
-  const headersList = await headers();
-  const acceptLanguage = headersList.get("accept-language") || "";
-  const isPT = acceptLanguage.toLowerCase().startsWith("pt");
-  
-  const title = isPT ? "Apoie o Sunset Park" : "Support Sunset Park";
-  const description = isPT
-    ? "Ajude a manter o jogo gratuito para sempre. Adquira o Pacote Fundador com chapéus exclusivos, cores extras e selo de apoiador."
-    : "Help keep the game free forever. Get the Founder Pack with exclusive hats, extra colors and supporter badge.";
-
-  return {
-    title,
-    description,
-    openGraph: {
-      title,
-      description,
-      type: "website",
-      url: "https://playsunsetpark.com/apoie",
-    },
-  };
-}
+export const metadata = {
+  title: "Support Sunset Park",
+  description: "Help keep the game free forever. Get the Founder Pack with exclusive hats, extra colors and supporter badge.",
+  openGraph: {
+    title: "Support Sunset Park",
+    description: "Help keep the game free forever. Get the Founder Pack with exclusive hats, extra colors and supporter badge.",
+    type: "website",
+    url: "https://playsunsetpark.com/apoie",
+  },
+  alternates: {
+    canonical: "/apoie",
+  },
+};
 
 export default function ApoiePage() {
   return (

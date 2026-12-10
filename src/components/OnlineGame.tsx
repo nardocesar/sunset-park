@@ -48,19 +48,19 @@ export default function OnlineGame({ start, you, isHost, nicks, cosmetics, send,
   const [cleared, setCleared] = useState<{ timeMs: number; bestMs: number | null } | null>(null);
   const [bestMs, setBestMs] = useState<number | null>(null);
   const [muted, setMuted] = useState(false);
-  const [locale, setLocale] = useState<Locale>("en");
-  const [clearsThisSession, setClearsThisSession] = useState(() => {
-    if (typeof window === "undefined") return 0;
-    return parseInt(sessionStorage.getItem(CLEAR_COUNT_KEY) || "0", 10);
-  });
-  const [showedSupportOnce, setShowedSupportOnce] = useState(() => {
-    if (typeof window === "undefined") return false;
-    return sessionStorage.getItem(SHOWED_SUPPORT_KEY) === "true";
-  });
+  const [sessionState, setSessionState] = useState<{ locale: Locale; clearsThisSession: number; showedSupportOnce: boolean } | null>(null);
   const def = LEVELS.find((l) => l.slug === start.slug)!;
+  
+  const locale = sessionState?.locale ?? "en";
+  const clearsThisSession = sessionState?.clearsThisSession ?? 0;
+  const showedSupportOnce = sessionState?.showedSupportOnce ?? false;
 
   useEffect(() => {
-    setLocale(detectClientLocale());
+    const clientLocale = detectClientLocale();
+    const count = parseInt(sessionStorage.getItem(CLEAR_COUNT_KEY) || "0", 10);
+    const showed = sessionStorage.getItem(SHOWED_SUPPORT_KEY) === "true";
+    
+    setSessionState({ locale: clientLocale, clearsThisSession: count, showedSupportOnce: showed });
   }, []);
 
   useEffect(() => {
@@ -121,7 +121,7 @@ export default function OnlineGame({ start, you, isHost, nicks, cosmetics, send,
           break;
         case "cleared":
           setCleared({ timeMs: msg.timeMs, bestMs: msg.bestMs });
-          setClearsThisSession(prev => prev + 1);
+          setSessionState(prev => prev ? { ...prev, clearsThisSession: prev.clearsThisSession + 1 } : null);
           break;
       }
     });
@@ -236,8 +236,10 @@ export default function OnlineGame({ start, you, isHost, nicks, cosmetics, send,
             target="_blank"
             rel="noopener noreferrer"
             onClick={() => {
-              setShowedSupportOnce(true);
-              sessionStorage.setItem(SHOWED_SUPPORT_KEY, "true");
+              if (sessionState) {
+                setSessionState({ ...sessionState, showedSupportOnce: true });
+                sessionStorage.setItem(SHOWED_SUPPORT_KEY, "true");
+              }
               trackClientEvent("pass_clicked", { placement: "online_clear" });
             }}
             className="text-sm text-gold hover:underline"

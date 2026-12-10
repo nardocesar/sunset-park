@@ -9,29 +9,35 @@ const DISMISS_KEY = "founder_pack_banner_dismissed";
 const DISMISS_DURATION = 7 * 24 * 60 * 60 * 1000; // 7 days
 
 export default function FounderPackBanner() {
-  const [dismissed, setDismissed] = useState(true);
-  const [locale, setLocale] = useState<Locale>("en");
+  const [state, setState] = useState<{ dismissed: boolean; locale: Locale; showDeadline: boolean } | null>(null);
 
   useEffect(() => {
-    setLocale(detectClientLocale());
+    const clientLocale = detectClientLocale();
+    const now = new Date();
+    const deadlineDate = new Date("2026-12-21T03:00:00Z");
+    const shouldShowDeadline = now < deadlineDate;
+    
     const dismissedAt = localStorage.getItem(DISMISS_KEY);
+    let shouldDismiss = true;
     if (dismissedAt) {
       const dismissTime = parseInt(dismissedAt, 10);
-      if (Date.now() - dismissTime < DISMISS_DURATION) {
-        setDismissed(true);
-        return;
+      if (Date.now() - dismissTime >= DISMISS_DURATION) {
+        shouldDismiss = false;
       }
+    } else {
+      shouldDismiss = false;
     }
-    setDismissed(false);
+    
+    setState({ dismissed: shouldDismiss, locale: clientLocale, showDeadline: shouldShowDeadline });
   }, []);
 
   const handleDismiss = () => {
     const now = Date.now();
     localStorage.setItem(DISMISS_KEY, now.toString());
-    setDismissed(true);
+    setState(prev => prev ? { ...prev, dismissed: true } : null);
   };
 
-  if (dismissed) return null;
+  if (!state || state.dismissed) return null;
 
   return (
     <div className="relative w-full max-w-sm bg-gold/10 border border-gold/30 rounded-lg p-3 text-sm">
@@ -48,10 +54,11 @@ export default function FounderPackBanner() {
         className="block pr-6 hover:opacity-80 transition-opacity"
       >
         <p className="text-gold font-western text-base">
-          {t("pass.banner", locale).split(" - ")[0]}
+          {t("pass.banner", state.locale)}
         </p>
         <p className="text-sand/80 mt-1">
-          {t("pass.banner", locale).split(" - ")[1]}
+          {t("pass.bannerPrice", state.locale)}
+          {state.showDeadline && ` ${t("pass.bannerDeadline", state.locale)}`}
         </p>
       </Link>
     </div>
