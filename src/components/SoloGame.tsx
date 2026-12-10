@@ -110,16 +110,8 @@ type Props = {
 };
 
 /** Solo game: runs entirely client-side, no network. */
-function getLocaleSnapshot() {
+function getLocale() {
   return detectClientLocale();
-}
-
-function getLocaleServerSnapshot() {
-  return "en" as Locale;
-}
-
-function subscribeLocale() {
-  return () => {};
 }
 
 export default function SoloGame({ onComplete }: Props) {
@@ -128,7 +120,7 @@ export default function SoloGame({ onComplete }: Props) {
   const [cleared, setCleared] = useState<{ timeMs: number } | null>(null);
   const [muted, setMuted] = useState(false);
   const [started, setStarted] = useState(false);
-  const locale = useSyncExternalStore(subscribeLocale, getLocaleSnapshot, getLocaleServerSnapshot);
+  const locale = useSyncExternalStore(() => () => {}, getLocale, () => "en" as Locale);
   const touch = useRef({ left: false, right: false, jump: false });
   const trackedEvents = useRef({ opened: false, startClicked: false, started: false, completed: false });
   const def = SOLO;

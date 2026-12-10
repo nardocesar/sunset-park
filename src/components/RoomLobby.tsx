@@ -11,16 +11,8 @@ import Portrait from "./Portrait";
 
 type Props = { room: RoomView; you: string; send: (msg: ClientMsg) => void; hasSunsetPass?: boolean };
 
-function getLocaleSnapshot() {
+function getLocale() {
   return detectClientLocale();
-}
-
-function getLocaleServerSnapshot() {
-  return "en" as Locale;
-}
-
-function subscribeLocale() {
-  return () => {};
 }
 
 /** Online lobby: each player chooses their cowboy; host picks level and starts. */
@@ -31,7 +23,7 @@ export default function RoomLobby({ room, you, send, hasSunsetPass }: Props) {
   const online = room.members.filter((m) => m.online).length;
   const picked = LEVELS.find((l) => l.slug === room.slug);
   const [copied, setCopied] = useState(false);
-  const locale = useSyncExternalStore(subscribeLocale, getLocaleSnapshot, getLocaleServerSnapshot);
+  const locale = useSyncExternalStore(() => () => {}, getLocale, () => "en" as Locale);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {

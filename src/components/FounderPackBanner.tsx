@@ -8,44 +8,48 @@ import { detectClientLocale, t, type Locale } from "@/lib/i18n";
 const DISMISS_KEY = "founder_pack_banner_dismissed";
 const DISMISS_DURATION = 7 * 24 * 60 * 60 * 1000; // 7 days
 
-function getSnapshot() {
-  const clientLocale = detectClientLocale();
-  const now = new Date();
-  const deadlineDate = new Date("2026-12-21T03:00:00Z");
-  const shouldShowDeadline = now < deadlineDate;
-  
+const listeners = new Set<() => void>();
+
+function notifyListeners() {
+  listeners.forEach((listener) => listener());
+}
+
+function subscribeDismiss(callback: () => void) {
+  listeners.add(callback);
+  return () => listeners.delete(callback);
+}
+
+function isDismissed() {
   const dismissedAt = localStorage.getItem(DISMISS_KEY);
-  let shouldDismiss = true;
   if (dismissedAt) {
     const dismissTime = parseInt(dismissedAt, 10);
-    if (Date.now() - dismissTime >= DISMISS_DURATION) {
-      shouldDismiss = false;
-    }
-  } else {
-    shouldDismiss = false;
+    return Date.now() - dismissTime < DISMISS_DURATION;
   }
-  
-  return { dismissed: shouldDismiss, locale: clientLocale, showDeadline: shouldShowDeadline };
+  return false;
 }
 
-function getServerSnapshot() {
-  return { dismissed: true, locale: "en" as Locale, showDeadline: false };
+function getLocale() {
+  return detectClientLocale();
 }
 
-function subscribe() {
-  return () => {};
+function getShowDeadline() {
+  const now = new Date();
+  const deadlineDate = new Date("2026-12-21T03:00:00Z");
+  return now < deadlineDate;
 }
 
 export default function FounderPackBanner() {
-  const state = useSyncExternalStore(subscribe, getSnapshot, getServerSnapshot);
+  const dismissed = useSyncExternalStore(subscribeDismiss, isDismissed, () => true);
+  const locale = useSyncExternalStore(() => () => {}, getLocale, () => "en" as Locale);
+  const showDeadline = useSyncExternalStore(() => () => {}, getShowDeadline, () => false);
 
   const handleDismiss = () => {
     const now = Date.now();
     localStorage.setItem(DISMISS_KEY, now.toString());
-    window.location.reload();
+    notifyListeners();
   };
 
-  if (state.dismissed) return null;
+  if (dismissed) return null;
 
   return (
     <div className="relative w-full max-w-sm bg-gold/10 border border-gold/30 rounded-lg p-3 text-sm">
@@ -62,11 +66,11 @@ export default function FounderPackBanner() {
         className="block pr-6 hover:opacity-80 transition-opacity"
       >
         <p className="text-gold font-western text-base">
-          {t("pass.banner", state.locale)}
+          {t("pass.banner", locale)}
         </p>
         <p className="text-sand/80 mt-1">
-          {t("pass.bannerPrice", state.locale)}
-          {state.showDeadline && ` ${t("pass.bannerDeadline", state.locale)}`}
+          {t("pass.bannerPrice", locale)}
+          {showDeadline && ` ${t("pass.bannerDeadline", locale)}`}
         </p>
       </Link>
     </div>
