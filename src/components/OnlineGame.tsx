@@ -12,6 +12,7 @@ import { encodeInput } from "@/net/bits";
 import { createClock, STEP_MS } from "@/net/clock";
 import type { ClientMsg, ServerMsg } from "@/net/protocol";
 import { createTimeline, MAX_AHEAD } from "@/net/timeline";
+import { trackClientEvent } from "@/lib/trackClientEvent";
 
 const SCALE = 3;
 const PING_MS = 1000;

@@ -23,7 +23,8 @@ export default function FounderPackBanner() {
   }, []);
 
   const handleDismiss = () => {
-    localStorage.setItem(DISMISS_KEY, Date.now().toString());
+    const now = Date.now();
+    localStorage.setItem(DISMISS_KEY, now.toString());
     setDismissed(true);
   };
 
