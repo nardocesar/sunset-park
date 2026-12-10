@@ -28,9 +28,9 @@ export default function StructuredData() {
       },
       {
         "@type": "Offer",
-        name: "Sunset Pass",
+        name: "Founder Pack",
         description: "Cosmetic items and supporter badge",
-        price: "4.99",
+        price: "3.99",
         priceCurrency: "USD",
       },
     ],

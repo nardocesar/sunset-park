@@ -2,23 +2,27 @@ import { headers } from "next/headers";
 import Link from "next/link";
 import { db } from "@/db";
 import { purchases } from "@/db/schema";
-import { eq, sql } from "drizzle-orm";
-import { PRICING, FOUNDER_CAP, FOUNDER_DEADLINE, isFounderOpen, type Currency } from "@/lib/payments";
+import { and, eq, sql } from "drizzle-orm";
+import { PRICING, FOUNDER_CAP, FOUNDER_DEADLINE, isFounderOpen, type Currency, detectCountryFromHeaders } from "@/lib/payments";
+import { CheckoutButtons } from "./CheckoutButtons";
+import { PageTracking } from "./PageTracking";
 
 export const metadata = {
   title: "Support Sunset Park",
   description: "Get the Founder Pack with exclusive hats, colors, trail, and more",
 };
 
-// Allow blocking route - we need headers() for language/country detection
-export const instant = false;
-
 async function getFounderStats() {
-  const [result] = await db
-    .select({ count: sql<number>`cast(count(*) as int)` })
-    .from(purchases)
-    .where(eq(purchases.product, "sunset_pass"));
-  return result?.count || 0;
+  try {
+    const [result] = await db
+      .select({ count: sql<number>`cast(count(*) as int)` })
+      .from(purchases)
+      .where(and(eq(purchases.product, "sunset_pass"), eq(purchases.status, "paid")));
+    return result?.count || 0;
+  } catch (error) {
+    console.error("Failed to fetch founder stats:", error);
+    return 0;
+  }
 }
 
 function detectLanguage(headersList: Headers): "pt" | "en" {
@@ -32,7 +36,7 @@ export default async function ApoiePage() {
   const paidCount = await getFounderStats();
   const founderOpen = isFounderOpen(new Date(), paidCount);
 
-  const country = headersList.get("cf-ipcountry") || headersList.get("x-vercel-ip-country");
+  const country = detectCountryFromHeaders(headersList);
   const isBrazil = country === "BR";
   const hasStripePix = process.env.STRIPE_PIX_BR === "1";
   const currency: Currency = isBrazil && hasStripePix ? "BRL" : "USD";
@@ -47,7 +51,7 @@ export default async function ApoiePage() {
     title: "Apoie o Sunset Park",
     free: "O jogo é gratuito para sempre",
     freeDesc: "Todas as 65 fases continuam grátis. Você não precisa pagar para jogar.",
-    foundedPack: "Pacote Fundador",
+    founderPack: "Pacote Fundador",
     whatsIncluded: "O que está incluído:",
     hat: "Chapéus exclusivos",
     color: "Cores especiais",
@@ -99,6 +103,7 @@ export default async function ApoiePage() {
 
   return (
     <main className="min-h-screen bg-dusk p-4">
+      <PageTracking />
       <div className="max-w-2xl mx-auto space-y-8 py-8">
         <h1 className="font-western text-4xl text-gold text-center">{content.title}</h1>
         
@@ -125,38 +130,28 @@ export default async function ApoiePage() {
             </ul>
           </div>
 
-          <div className="flex flex-col gap-3 pt-4">
-            {isBrazil && hasStripePix && (
-              <form action="/api/checkout/guest" method="POST">
-                <input type="hidden" name="product" value="sunset_pass" />
-                <input type="hidden" name="placement" value="apoie" />
-                <button type="submit" className="w-full rounded bg-gold px-6 py-3 font-western text-lg text-dusk hover:bg-gold/90">
-                  {content.pixButton}
-                </button>
-              </form>
-            )}
-            <form action="/api/checkout/guest" method="POST">
-              <input type="hidden" name="product" value="sunset_pass" />
-              <input type="hidden" name="placement" value="apoie" />
-              <button type="submit" className="w-full rounded bg-gold px-6 py-3 font-western text-lg text-dusk hover:bg-gold/90">
-                {content.cardButton}
-              </button>
-            </form>
-          </div>
+          <CheckoutButtons 
+            showPix={isBrazil && hasStripePix}
+            pixLabel={content.pixButton}
+            cardLabel={content.cardButton}
+            product="sunset_pass"
+            placement="apoie"
+          />
         </div>
 
         <div className="bg-plank/30 rounded-lg p-6 border border-plank-edge/30">
           <p className="text-sand mb-3">{content.tip}</p>
           <div className="flex gap-2">
             {tips.map((amount, i) => (
-              <form key={amount} action="/api/checkout/guest" method="POST">
-                <input type="hidden" name="product" value="tip" />
-                <input type="hidden" name="amountCents" value={amount} />
-                <input type="hidden" name="placement" value="apoie_tip" />
-                <button type="submit" className="rounded border-2 border-gold px-4 py-2 text-gold hover:bg-gold/10">
-                  {tipFormatted[i]}
-                </button>
-              </form>
+              <CheckoutButtons
+                key={amount}
+                showPix={false}
+                cardLabel={tipFormatted[i]}
+                product="tip"
+                amountCents={amount}
+                placement="apoie_tip"
+                variant="tip"
+              />
             ))}
           </div>
         </div>

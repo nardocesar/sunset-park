@@ -35,8 +35,8 @@ export const translations = {
 
     // Sunset Pass
     "pass.title": "Sunset Pass",
-    "pass.price": "R$ 9,90",
-    "pass.priceUsd": "US$ 4,99",
+    "pass.price": "R$ 14,90",
+    "pass.priceUsd": "US$ 3,99",
     "pass.description":
       "Chapéus exclusivos, cores extras, distintivo de apoiador e salas privadas com nome personalizado",
     "pass.features.hats": "Chapéus exclusivos",
@@ -46,9 +46,9 @@ export const translations = {
     "pass.buy": "Comprar via Pix",
     "pass.buyCard": "Comprar com cartão",
     "pass.paymentMethod": "Forma de pagamento",
-    "pass.paymentPix": "Pix (R$ 9,90)",
-    "pass.paymentCard": "Cartão internacional (US$ 4,99)",
-    "pass.paymentCardOnly": "Pagamento com cartão (cobrado em dólar, US$ 4,99)",
+    "pass.paymentPix": "Pix (R$ 14,90)",
+    "pass.paymentCard": "Cartão internacional (US$ 3,99)",
+    "pass.paymentCardOnly": "Pagamento com cartão (cobrado em dólar, US$ 3,99)",
     "pass.alreadyOwned": "Você já possui o Sunset Pass!",
     "pass.disabled": "Pagamentos desabilitados",
     "pass.processorAbacate": "Pagamento único via Pix • Processado por Abacate Pay",
@@ -110,8 +110,8 @@ export const translations = {
 
     // Sunset Pass
     "pass.title": "Sunset Pass",
-    "pass.price": "R$ 9.90",
-    "pass.priceUsd": "US$ 4.99",
+    "pass.price": "R$ 14.90",
+    "pass.priceUsd": "US$ 3.99",
     "pass.description": "Exclusive hats, extra colors, supporter badge and private rooms with custom names",
     "pass.features.hats": "Exclusive hats",
     "pass.features.colors": "Extra colors",
@@ -120,9 +120,9 @@ export const translations = {
     "pass.buy": "Buy via Pix",
     "pass.buyCard": "Buy with card",
     "pass.paymentMethod": "Payment method",
-    "pass.paymentPix": "Pix (R$ 9.90)",
-    "pass.paymentCard": "International card (US$ 4.99)",
-    "pass.paymentCardOnly": "Card payment (charged in USD, US$ 4.99)",
+    "pass.paymentPix": "Pix (R$ 14.90)",
+    "pass.paymentCard": "International card (US$ 3.99)",
+    "pass.paymentCardOnly": "Card payment (charged in USD, US$ 3.99)",
     "pass.alreadyOwned": "You already own the Sunset Pass!",
     "pass.disabled": "Payments disabled",
     "pass.processorAbacate": "One-time payment via Pix • Processed by Abacate Pay",

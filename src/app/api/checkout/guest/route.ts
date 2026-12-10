@@ -29,14 +29,14 @@ export async function POST(req: NextRequest) {
 
   try {
     const body = await req.json();
-    const { product, amountCents, placement } = body;
+    const { product, amountCents, placement, method } = body;
 
     // Validate product
     if (product !== SUNSET_PASS_PRODUCT_ID && product !== "tip") {
       return NextResponse.json({ error: "Invalid product" }, { status: 400 });
     }
 
-    // Detect country and currency
+    // Detect country and currency using the same detection as the page
     const country = detectCountryFromHeaders(req.headers);
     const isBrazil = country === "BR";
     const hasStripePix = process.env.STRIPE_PIX_BR === "1";
@@ -44,11 +44,16 @@ export async function POST(req: NextRequest) {
     // Currency: BR + STRIPE_PIX_BR=1 -> BRL, otherwise USD
     const currency: Currency = isBrazil && hasStripePix ? "BRL" : "USD";
 
-    // Get current paid count for founder pricing
+    // Validate method matches currency
+    if (method && method !== "pix" && method !== "card") {
+      return NextResponse.json({ error: "Invalid payment method" }, { status: 400 });
+    }
+
+    // Get current paid count for founder pricing (count only paid sunset_pass purchases)
     const [countResult] = await db
       .select({ count: sql<number>`cast(count(*) as int)` })
       .from(purchases)
-      .where(eq(purchases.product, SUNSET_PASS_PRODUCT_ID));
+      .where(and(eq(purchases.product, SUNSET_PASS_PRODUCT_ID), eq(purchases.status, "paid")));
     const paidCount = countResult?.count || 0;
 
     // Calculate price
@@ -70,6 +75,10 @@ export async function POST(req: NextRequest) {
 
     const siteUrl = process.env.SITE_URL || "http://localhost:3000";
 
+    // Check if user is logged in
+    const { getPlayerId } = await import("@/lib/session");
+    const playerId = await getPlayerId(req);
+
     // Create Stripe checkout session
     const session = await createCheckoutSession({
       currency,
@@ -81,11 +90,13 @@ export async function POST(req: NextRequest) {
         product,
         guest: "1",
         placement: placement || "unknown",
+        ...(playerId && { playerId: String(playerId) }),
       },
+      paymentMethod: method,
     });
 
     // Track checkout started
-    await trackEvent("checkout_started", undefined, {
+    await trackEvent("checkout_started", req, {
       product,
       provider: "stripe",
       currency,

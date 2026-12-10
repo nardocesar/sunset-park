@@ -72,9 +72,45 @@ export async function payPurchase(
   from: "pending" | "disputed" = "pending",
 ): Promise<Purchase | undefined> {
   return db.transaction(async (tx) => {
+    // Assign founder_number if this is a Sunset Pass and founder pack is still open
+    const updateSet = { ...set, status: "paid" as const };
+    
+    // Check if this purchase needs a founder number (before the update)
+    const [purchaseToCheck] = await tx
+      .select()
+      .from(purchases)
+      .where(and(match, eq(purchases.status, from)))
+      .limit(1);
+
+    if (purchaseToCheck?.product === SUNSET_PASS_PRODUCT_ID && !purchaseToCheck.founderNumber) {
+      const { isFounderOpen, FOUNDER_CAP, FOUNDER_DEADLINE } = await import("@/lib/payments");
+      
+      // Count current paid founders
+      const [countResult] = await tx
+        .select({ count: sql<number>`cast(count(*) as int)` })
+        .from(purchases)
+        .where(and(eq(purchases.product, SUNSET_PASS_PRODUCT_ID), eq(purchases.status, "paid")));
+      const paidCount = countResult?.count || 0;
+
+      if (isFounderOpen(new Date(), paidCount)) {
+        // Advisory lock to prevent race conditions on founder_number assignment
+        await tx.execute(sql`select pg_advisory_xact_lock(hashtext('founder_number'))`);
+        
+        // Get the next founder number
+        const [maxResult] = await tx
+          .select({ max: sql<number>`cast(coalesce(max(founder_number), 0) as int)` })
+          .from(purchases);
+        const nextNumber = (maxResult?.max || 0) + 1;
+        
+        if (nextNumber <= FOUNDER_CAP) {
+          updateSet.founderNumber = nextNumber;
+        }
+      }
+    }
+
     const [p] = await tx
       .update(purchases)
-      .set({ ...set, status: "paid" })
+      .set(updateSet)
       .where(and(match, eq(purchases.status, from)))
       .returning();
     if (p?.product === SUNSET_PASS_PRODUCT_ID) {
