@@ -96,7 +96,7 @@ async function ObrigadoContent({ searchParams }: Props) {
       <>
         {pt ? "Este link de pagamento expirou. " : "This payment link has expired. "}
         <Link href="/apoie" className="text-gold hover:underline">
-          {pt ? "Voltar para /apoie" : "Go back to /apoie"}
+          {pt ? "Voltar para a página de apoio" : "Back to the support page"}
         </Link>
         {pt ? " para fazer um novo." : " to create a new one."}
       </>
