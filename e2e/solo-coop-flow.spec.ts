@@ -36,7 +36,7 @@ test.describe("Solo to co-op flow", () => {
     expect(errors).toEqual([]);
   });
 
-  test("death screen CTA creates room (with saved nick)", async ({ page }) => {
+  test("death screen CTA creates room (with saved nick)", async ({ page, context }) => {
     const errors: string[] = [];
     page.on("console", (msg) => {
       if (msg.type() === "error") {
@@ -47,13 +47,10 @@ test.describe("Solo to co-op flow", () => {
       errors.push(error.message);
     });
 
-    // Save a nickname first
-    await page.goto("/");
-    await page.waitForLoadState("networkidle");
-    
-    const nicknameInput = page.locator('[data-testid="nickname-input"]');
-    await nicknameInput.fill("TestPlayer");
-    await nicknameInput.blur();
+    // Set nickname directly in localStorage before opening page
+    await context.addInitScript(() => {
+      localStorage.setItem("sunset:nick", "TestPlayer");
+    });
     
     // Go to solo
     await page.goto("/solo");
@@ -62,19 +59,15 @@ test.describe("Solo to co-op flow", () => {
     await page.locator("button:has-text('Start')").click();
     await page.waitForTimeout(1000);
     
-    // Die for real: move right into the gap at x=12
-    // Press right arrow multiple times to move into the gap
-    for (let i = 0; i < 10; i++) {
-      await page.keyboard.press("ArrowRight");
-      await page.waitForTimeout(50);
-    }
+    // Die for real: hold right arrow to move into the gap
+    await page.keyboard.down("ArrowRight");
     
-    // Wait for death and death card to appear
-    await page.waitForTimeout(2000);
-    
-    // Death card should appear (non-blocking)
+    // Wait for death card to appear (up to 8s)
     const deathCard = page.locator("text=Play with a friend").or(page.locator("text=Jogar com um amigo"));
-    await expect(deathCard).toBeVisible({ timeout: 3000 });
+    await expect(deathCard).toBeVisible({ timeout: 8000 });
+    
+    // Release key
+    await page.keyboard.up("ArrowRight");
     
     // Click the CTA
     await deathCard.click();
@@ -83,8 +76,8 @@ test.describe("Solo to co-op flow", () => {
     await expect(page).toHaveURL(/\/room\/.+/, { timeout: 5000 });
     await page.waitForLoadState("networkidle");
     
-    // Should be in lobby with copy link visible
-    await expect(page.locator("text=Invite").or(page.locator("text=Convidar"))).toBeVisible({ timeout: 3000 });
+    // Should be in lobby with "Copy invite link" visible
+    await expect(page.locator("text=Copy invite link")).toBeVisible({ timeout: 3000 });
     
     expect(errors).toEqual([]);
   });
@@ -150,7 +143,8 @@ test.describe("Solo to co-op flow", () => {
     const createButton = player1.locator("button:has-text('Create room')").or(player1.locator("button:has-text('Criar sala')"));
     await createButton.click();
     
-    await player1.waitForURL(/\/room\/.+/, { timeout: 10000 });
+    // Wait for URL with actual room code (not "NEW")
+    await player1.waitForURL(/\/room\/(?!NEW)[A-HJ-NP-Z]{4}/, { timeout: 10000 });
     await player1.waitForLoadState("networkidle");
     
     // Extract room code from URL
@@ -173,17 +167,10 @@ test.describe("Solo to co-op flow", () => {
     await player2.waitForURL(/\/room\/.+/, { timeout: 10000 });
     await player2.waitForLoadState("networkidle");
     
-    // Player 1 picks a level
+    // Player 1 picks a level - click actual level button, not the paragraph
     await player1.waitForTimeout(1000);
-    const pickButton = player1.locator("button").filter({ hasText: /Pick a level or press Random|Escolher fase/ }).first();
-    await pickButton.click();
-    
-    // Select first level
-    await player1.waitForTimeout(500);
-    const firstLevel = player1.locator("button").filter({ hasText: "1-1" }).first();
-    if (await firstLevel.isVisible()) {
-      await firstLevel.click();
-    }
+    const levelButton = player1.locator("button:has-text('1-1')").first();
+    await levelButton.click();
     
     // Player 1 starts match
     await player1.waitForTimeout(500);
