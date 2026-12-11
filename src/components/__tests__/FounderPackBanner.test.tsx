@@ -2,14 +2,19 @@
  * @vitest-environment jsdom
  */
 
-import { describe, it, expect, beforeEach, vi } from "vitest";
-import { render, screen, fireEvent } from "@testing-library/react";
+import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
+import { render, screen, fireEvent, cleanup } from "@testing-library/react";
 import FounderPackBanner from "../FounderPackBanner";
 
 describe("FounderPackBanner", () => {
   beforeEach(() => {
     localStorage.clear();
     vi.useFakeTimers();
+  });
+
+  afterEach(() => {
+    cleanup();
+    vi.useRealTimers();
   });
 
   it("should not cause infinite update loop", () => {

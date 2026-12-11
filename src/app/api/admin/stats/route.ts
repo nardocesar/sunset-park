@@ -122,6 +122,31 @@ export async function GET(request: NextRequest) {
       funnelCounts[event] = Number(result[0]?.count || 0);
     }
 
+    // Room stats (7d) from server events
+    const roomsCreated = await db
+      .select({ count: sql<number>`COUNT(DISTINCT ${analyticsEvents.metadata}->>'code')` })
+      .from(analyticsEvents)
+      .where(and(
+        sql`${analyticsEvents.eventName} = 'room_created'`,
+        gte(analyticsEvents.createdAt, sevenDaysAgo)
+      ));
+
+    const roomsStarted = await db
+      .select({ count: sql<number>`COUNT(DISTINCT ${analyticsEvents.metadata}->>'code')` })
+      .from(analyticsEvents)
+      .where(and(
+        sql`${analyticsEvents.eventName} = 'room_started'`,
+        gte(analyticsEvents.createdAt, sevenDaysAgo)
+      ));
+
+    const roomsWithAClear = await db
+      .select({ count: sql<number>`COUNT(DISTINCT ${analyticsEvents.metadata}->>'code')` })
+      .from(analyticsEvents)
+      .where(and(
+        sql`${analyticsEvents.eventName} = 'level_cleared'`,
+        gte(analyticsEvents.createdAt, sevenDaysAgo)
+      ));
+
     // Server-side path breakdown: all pageviews (includes bots), top 20
     const dailyServerPathStats = await db
       .select({
@@ -312,6 +337,13 @@ export async function GET(request: NextRequest) {
         count: Number(e.count),
       })),
       funnel: funnelCounts,
+      rooms: {
+        "7d": {
+          created: Number(roomsCreated[0]?.count ?? 0),
+          started: Number(roomsStarted[0]?.count ?? 0),
+          withAClear: Number(roomsWithAClear[0]?.count ?? 0),
+        },
+      },
     });
   } catch (error) {
     console.error("Stats error:", error);

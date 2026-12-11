@@ -32,6 +32,15 @@ export const translations = {
     "game.level": "Fase",
     "game.time": "Tempo",
     "game.bestTime": "Recorde",
+    "game.playWithFriend": "Jogar com um amigo",
+    "game.tryAgain": "Tentar de novo",
+    "game.deathMessage": "Mas sabe o quê? Este jogo é melhor com amigos!",
+    "game.move": "Mover",
+    "game.jump": "Pular",
+    "game.close": "Fechar",
+    "game.niceWork": "Bom trabalho!",
+    "game.realAdventure": "Mas a verdadeira aventura precisa de amigos.",
+    "game.coopPuzzles": "65 fases de quebra-cabeças cooperativos esperam—convide alguém para jogar junto!",
 
     // Sunset Pass
     "pass.title": "Sunset Pass",
@@ -113,6 +122,15 @@ export const translations = {
     "game.level": "Level",
     "game.time": "Time",
     "game.bestTime": "Best time",
+    "game.playWithFriend": "Play with a friend",
+    "game.tryAgain": "Try again",
+    "game.deathMessage": "But you know what? This game is better with friends!",
+    "game.move": "Move",
+    "game.jump": "Jump",
+    "game.close": "Close",
+    "game.niceWork": "Nice work!",
+    "game.realAdventure": "But the real adventure needs friends.",
+    "game.coopPuzzles": "65 levels of co-op puzzles await—invite someone to play together!",
 
     // Sunset Pass
     "pass.title": "Sunset Pass",

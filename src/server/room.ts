@@ -192,7 +192,8 @@ export function createRoom(code: string, deps: RoomDeps, now: number, customName
             toSeats({ t: "best", bestMs });
           });
         
-        // Track level_started event
+        // Track room_started and level_started events
+        trackServerEvent("room_started", { code });
         trackServerEvent("level_started", { slug, playerCount: seats.length });
         
         return null;
@@ -236,7 +237,7 @@ export function createRoom(code: string, deps: RoomDeps, now: number, customName
       const timeMs = Math.round(match.world().frame * STEP_MS);
       
       // Track level_cleared event
-      trackServerEvent("level_cleared", { slug: slug!, playerCount: seats.length, timeMs });
+      trackServerEvent("level_cleared", { code, slug: slug!, playerCount: seats.length, timeMs });
       
       deps
         .onCleared(slug!, seats.length, timeMs)

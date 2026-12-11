@@ -14,6 +14,7 @@ const ALLOWED_EVENTS = [
   "solo_started",
   "solo_completed",
   "solo_coop_clicked",
+  "coop_cta_clicked",
   "support_page_viewed",
   "tip_clicked",
   "checkout_cta_clicked",
