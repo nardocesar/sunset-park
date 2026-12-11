@@ -339,9 +339,9 @@ export async function GET(request: NextRequest) {
       funnel: funnelCounts,
       rooms: {
         "7d": {
-          created: roomsCreated[0]?.count ?? 0,
-          started: roomsStarted[0]?.count ?? 0,
-          withAClear: roomsWithAClear[0]?.count ?? 0,
+          created: Number(roomsCreated[0]?.count ?? 0),
+          started: Number(roomsStarted[0]?.count ?? 0),
+          withAClear: Number(roomsWithAClear[0]?.count ?? 0),
         },
       },
     });

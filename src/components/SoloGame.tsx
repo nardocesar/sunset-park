@@ -263,7 +263,6 @@ export default function SoloGame({ onComplete }: Props) {
 
   const handlePlayWithFriend = (placement: "death" | "cleared") => {
     trackClientEvent("coop_cta_clicked", { placement });
-    const nick = loadNick() || "Player";
     markAutoJoin("NEW");
     router.push("/room/NEW");
   };
@@ -385,7 +384,7 @@ export default function SoloGame({ onComplete }: Props) {
 
           {/* Animated arrow pointing right until first move */}
           {showArrow && (
-            <div className="absolute bottom-1/3 left-1/4 pointer-events-none animate-bounce">
+            <div data-testid="move-arrow" className="absolute bottom-1/3 left-1/4 pointer-events-none animate-bounce">
               <div className="text-6xl text-gold drop-shadow-[0_2px_4px_rgba(0,0,0,0.5)]">
                 →
               </div>
@@ -412,7 +411,7 @@ export default function SoloGame({ onComplete }: Props) {
                   onClick={() => setDied(false)}
                   className="rounded border-2 border-sand/30 px-4 py-1 text-sm text-sand/70 hover:text-sand hover:border-sand/50"
                 >
-                  ✕ Close
+                  ✕ {t("game.close", locale)}
                 </button>
               </div>
             </div>
@@ -420,14 +419,14 @@ export default function SoloGame({ onComplete }: Props) {
 
           {cleared && (
             <div className="absolute inset-0 flex flex-col items-center justify-center gap-4 rounded-lg bg-dusk/90 text-sand p-6">
-              <p className="font-western text-4xl text-gold">Level clear!</p>
+              <p className="font-western text-4xl text-gold">{t("game.niceWork", locale)}</p>
               <p className="tabular-nums text-xl">{formatTime(cleared.timeMs)}</p>
               <div className="mt-4 space-y-3 text-center max-w-md">
                 <p className="text-lg">
-                  Nice work! But the real adventure needs friends.
+                  {t("game.realAdventure", locale)}
                 </p>
                 <p className="text-dust">
-                  65 levels of co-op puzzles await—invite someone to play together!
+                  {t("game.coopPuzzles", locale)}
                 </p>
                 <div className="flex flex-col gap-3 pt-2">
                   <button

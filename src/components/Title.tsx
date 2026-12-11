@@ -123,6 +123,7 @@ export default function Title() {
           <label className="grid gap-1 text-sm">
             Nickname
             <input
+              data-testid="nickname-input"
               value={nick}
               onChange={(e) => setTyped(e.target.value)}
               maxLength={16}

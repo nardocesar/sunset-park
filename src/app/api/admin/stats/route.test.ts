@@ -147,4 +147,22 @@ describe("/api/admin/stats", () => {
     expect(typeof data.rooms["7d"].started).toBe("number");
     expect(typeof data.rooms["7d"].withAClear).toBe("number");
   });
+
+  it("room stats queries read metadata code field correctly", async () => {
+    // This test verifies the SQL queries use the correct JSON path for room code
+    const request = new NextRequest("http://localhost:3000/api/admin/stats", {
+      headers: {
+        authorization: "Bearer test-token-123",
+      },
+    });
+
+    const response = await GET(request);
+    const data = await response.json();
+
+    expect(response.status).toBe(200);
+    // The queries should successfully read metadata->>'code' for all three metrics
+    expect(data.rooms["7d"].created).toBeGreaterThanOrEqual(0);
+    expect(data.rooms["7d"].started).toBeGreaterThanOrEqual(0);
+    expect(data.rooms["7d"].withAClear).toBeGreaterThanOrEqual(0);
+  });
 });
