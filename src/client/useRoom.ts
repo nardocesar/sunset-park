@@ -87,6 +87,7 @@ export function useRoom(code: string, nick: string) {
             return;
           case "notice":
             setNotice(msg);
+            setTimeout(() => setNotice((n) => (n === msg ? null : n)), 8000);
             for (const l of listeners.current) l(msg);
             return;
           case "pong":

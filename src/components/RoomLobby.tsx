@@ -33,6 +33,7 @@ export default function RoomLobby({ room, you, send, hasSunsetPass, subscribe, n
   const [copied, setCopied] = useState(false);
   const [toastNick, setToastNick] = useState<string | null>(null);
   const locale = useSyncExternalStore(() => () => {}, getLocale, () => "en" as Locale);
+  const shownNick = toastNick ?? (notice?.kind === "left" ? notice.nick : null);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -45,21 +46,11 @@ export default function RoomLobby({ room, you, send, hasSunsetPass, subscribe, n
   }, [send, isHost]);
 
   useEffect(() => {
-    if (notice?.kind === "left") setToastNick(notice.nick);
-  }, [notice]);
-
-  useEffect(() => {
     if (!subscribe) return;
     return subscribe((msg) => {
       if (msg.t === "notice" && msg.kind === "left") setToastNick(msg.nick);
     });
   }, [subscribe]);
-
-  useEffect(() => {
-    if (!toastNick) return;
-    const id = setTimeout(() => setToastNick(null), 8000);
-    return () => clearTimeout(id);
-  }, [toastNick]);
 
   const copy = () => {
     navigator.clipboard?.writeText(location.href).then(() => setCopied(true), () => {});
@@ -69,12 +60,12 @@ export default function RoomLobby({ room, you, send, hasSunsetPass, subscribe, n
 
   return (
     <main className="flex min-h-screen flex-col items-center gap-6 bg-dusk bg-[linear-gradient(to_bottom,#2b1846,#1d1118_420px)] p-6 pb-28 text-sand md:pb-6">
-      {toastNick && (
+      {shownNick && (
         <div
           data-testid="leave-toast"
           className="fixed top-4 left-1/2 z-50 -translate-x-1/2 rounded-lg border-2 border-gold bg-dusk/95 px-4 py-2 text-sm text-sand shadow-lg"
         >
-          {t("lobby.playerLeft", locale, { nick: toastNick })}
+          {t("lobby.playerLeft", locale, { nick: shownNick })}
         </div>
       )}
 
