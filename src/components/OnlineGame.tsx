@@ -137,11 +137,6 @@ export default function OnlineGame({ start, you, isHost, nicks, cosmetics, send,
           const n = parseInt(sessionStorage.getItem(CLEAR_COUNT_KEY) || "0", 10) + 1;
           sessionStorage.setItem(CLEAR_COUNT_KEY, String(n));
           notifySession();
-          
-          // Track room level cleared (level slug only, no room ID needed)
-          trackClientEvent("room_level_cleared", { 
-            level: start.slug 
-          });
           break;
       }
     });

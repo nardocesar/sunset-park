@@ -34,6 +34,9 @@ export const translations = {
     "game.bestTime": "Recorde",
     "game.playWithFriend": "Jogar com um amigo",
     "game.tryAgain": "Tentar de novo",
+    "game.deathMessage": "Mas sabe o quê? Este jogo é melhor com amigos!",
+    "game.move": "Mover",
+    "game.jump": "Pular",
 
     // Sunset Pass
     "pass.title": "Sunset Pass",
@@ -117,6 +120,9 @@ export const translations = {
     "game.bestTime": "Best time",
     "game.playWithFriend": "Play with a friend",
     "game.tryAgain": "Try again",
+    "game.deathMessage": "But you know what? This game is better with friends!",
+    "game.move": "Move",
+    "game.jump": "Jump",
 
     // Sunset Pass
     "pass.title": "Sunset Pass",

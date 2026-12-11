@@ -124,9 +124,11 @@ export default function SoloGame({ onComplete }: Props) {
   const [muted, setMuted] = useState(false);
   const [started, setStarted] = useState(false);
   const [showHints, setShowHints] = useState(true);
+  const [showArrow, setShowArrow] = useState(true);
   const locale = useSyncExternalStore(() => () => {}, getLocale, () => "en" as Locale);
   const touch = useRef({ left: false, right: false, jump: false });
   const trackedEvents = useRef({ opened: false, startClicked: false, started: false, completed: false });
+  const manualRestart = useRef(false);
   const def = SOLO;
   const router = useRouter();
 
@@ -169,6 +171,7 @@ export default function SoloGame({ onComplete }: Props) {
     const onKey = (e: KeyboardEvent) => {
       audio.unlock();
       if (e.code === "KeyR") {
+        manualRestart.current = true;
         resetWorld(world);
         setDied(false);
       }
@@ -178,7 +181,7 @@ export default function SoloGame({ onComplete }: Props) {
       }
     };
 
-    // Track deaths (resets)
+    // Track deaths (resets not caused by manual restart)
     let lastResets = 0;
 
     window.addEventListener("keydown", onKey);
@@ -199,6 +202,11 @@ export default function SoloGame({ onComplete }: Props) {
           hasTrackedStart = true;
         }
 
+        // Hide arrow on first move
+        if ((finalInput.left || finalInput.right) && showArrow) {
+          setShowArrow(false);
+        }
+
         for (const e of world.events) audio.play(e);
       }
 
@@ -212,10 +220,14 @@ export default function SoloGame({ onComplete }: Props) {
         hudAt = now;
         setHud({ elapsed: world.frame * STEP_MS, resets: world.resets });
         
-        // Detect death (reset increased)
+        // Detect death (reset increased, but not from manual restart)
         if (world.resets > lastResets) {
           lastResets = world.resets;
-          setDied(true);
+          if (!manualRestart.current) {
+            setDied(true);
+          } else {
+            manualRestart.current = false;
+          }
         }
       }
 
@@ -359,43 +371,48 @@ export default function SoloGame({ onComplete }: Props) {
                 <div className="flex items-center gap-2">
                   <span className="font-mono bg-plank px-2 py-1 rounded text-sm">←→</span>
                   <span className="font-mono bg-plank px-2 py-1 rounded text-sm">AD</span>
-                  <span className="text-sm">Move</span>
+                  <span className="text-sm">{t("game.move", locale)}</span>
                 </div>
                 <div className="flex items-center gap-2">
                   <span className="font-mono bg-plank px-2 py-1 rounded text-sm">↑</span>
                   <span className="font-mono bg-plank px-2 py-1 rounded text-sm">W</span>
                   <span className="font-mono bg-plank px-2 py-1 rounded text-sm">Space</span>
-                  <span className="text-sm">Jump</span>
+                  <span className="text-sm">{t("game.jump", locale)}</span>
                 </div>
               </div>
             </div>
           )}
 
-          {/* Death screen overlay */}
+          {/* Animated arrow pointing right until first move */}
+          {showArrow && (
+            <div className="absolute bottom-1/3 left-1/4 pointer-events-none animate-bounce">
+              <div className="text-6xl text-gold drop-shadow-[0_2px_4px_rgba(0,0,0,0.5)]">
+                →
+              </div>
+            </div>
+          )}
+
+          {/* Death screen card - non-blocking */}
           {died && !cleared && (
-            <div className="absolute inset-0 flex flex-col items-center justify-center gap-4 rounded-lg bg-dusk/90 text-sand p-6">
-              <p className="font-western text-3xl text-gold">Try again!</p>
-              <p className="text-dust text-center max-w-sm">
-                But you know what? This game is better with friends!
+            <div className="absolute bottom-4 right-4 bg-dusk/95 rounded-lg border-2 border-gold p-6 max-w-sm shadow-lg">
+              <p className="font-western text-2xl text-gold mb-2">{t("game.tryAgain", locale)}</p>
+              <p className="text-dust text-sm mb-4">
+                {t("game.deathMessage", locale)}
               </p>
-              <div className="flex flex-col gap-3 mt-4">
+              <div className="flex flex-col gap-2">
                 <button
                   type="button"
                   onClick={() => handlePlayWithFriend("death")}
-                  className="rounded bg-gold px-8 py-3 font-western text-xl text-dusk hover:bg-gold/90 transition-colors"
+                  className="rounded bg-gold px-6 py-2 font-western text-lg text-dusk hover:bg-gold/90 transition-colors"
                 >
                   {t("game.playWithFriend", locale)}
                 </button>
                 <button
                   type="button"
-                  onClick={() => {
-                    setDied(false);
-                    const world = window.__sunsetPark?.world;
-                    if (world) resetWorld(world);
-                  }}
-                  className="rounded border-2 border-gold px-6 py-2 font-western text-lg text-gold hover:bg-gold/10"
+                  onClick={() => setDied(false)}
+                  className="rounded border-2 border-sand/30 px-4 py-1 text-sm text-sand/70 hover:text-sand hover:border-sand/50"
                 >
-                  {t("game.tryAgain", locale)}
+                  ✕ Close
                 </button>
               </div>
             </div>
