@@ -67,7 +67,7 @@ function getLocale() {
 export default function OnlineGame({ start, you, isHost, nicks, cosmetics, send, subscribe }: Props) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const [hud, setHud] = useState({ elapsed: 0, resets: 0, countdown: 0 });
-  const [paused, setPaused] = useState<string[] | null>(null);
+  const [paused, setPaused] = useState<{ ids: string[]; seconds: number } | null>(null);
   const [cleared, setCleared] = useState<{ timeMs: number; bestMs: number | null } | null>(null);
   const [bestMs, setBestMs] = useState<number | null>(null);
   const [muted, setMuted] = useState(false);
@@ -79,9 +79,17 @@ export default function OnlineGame({ start, you, isHost, nicks, cosmetics, send,
 
   useEffect(() => {
     if (!leftNick) return;
-    const id = setTimeout(() => setLeftNick(null), 4000);
+    const id = setTimeout(() => setLeftNick(null), 8000);
     return () => clearTimeout(id);
   }, [leftNick]);
+
+  useEffect(() => {
+    if (!paused) return;
+    const id = setInterval(() => {
+      setPaused((p) => (p && p.seconds > 0 ? { ...p, seconds: p.seconds - 1 } : p));
+    }, 1000);
+    return () => clearInterval(id);
+  }, [paused?.ids.join(",")]);
 
   useEffect(() => {
     const ctx = canvasRef.current?.getContext("2d");
@@ -128,7 +136,7 @@ export default function OnlineGame({ start, you, isHost, nicks, cosmetics, send,
           break;
         case "paused":
           isPaused = true;
-          setPaused(msg.ids);
+          setPaused({ ids: msg.ids, seconds: Math.ceil(msg.ms / 1000) });
           break;
         case "resume":
           isPaused = false;
@@ -251,9 +259,25 @@ export default function OnlineGame({ start, you, isHost, nicks, cosmetics, send,
             </div>
           )}
           {paused && (
-            <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 rounded-lg bg-dusk/75 text-sand">
+            <div
+              data-testid="reconnect-overlay"
+              className="absolute inset-0 flex flex-col items-center justify-center gap-4 rounded-lg bg-dusk/85 text-sand p-6"
+            >
               <p className="font-western text-3xl text-gold">Paused</p>
-              <p>Waiting for {paused.map((id) => nicks[id] ?? "a player").join(", ")} to reconnect (up to 30 s)…</p>
+              <p data-testid="reconnect-wait" className="text-center max-w-md">
+                {t("lobby.waitingReconnect", locale, {
+                  nick: paused.ids.map((id) => nicks[id] ?? "?").join(", "),
+                  seconds: paused.seconds,
+                })}
+              </p>
+              <button
+                type="button"
+                data-testid="back-to-lobby"
+                onClick={() => send({ t: "toLobby" })}
+                className="rounded border-2 border-gold px-6 py-2 font-western text-lg text-gold hover:bg-gold/10"
+              >
+                {t("lobby.backToLobby", locale)}
+              </button>
             </div>
           )}
           {cleared && (

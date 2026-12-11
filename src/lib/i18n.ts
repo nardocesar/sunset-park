@@ -37,6 +37,8 @@ export const translations = {
     "lobby.playerLeft": "{nick} saiu da sala",
     "lobby.reconnecting": "reconectando…",
     "lobby.changeCowboy": "← → trocar cowboy",
+    "lobby.waitingReconnect": "Aguardando {nick} reconectar... ({seconds}s)",
+    "lobby.backToLobby": "Voltar ao lobby",
 
     // Game
     "game.restart": "R — Reiniciar",
@@ -142,6 +144,8 @@ export const translations = {
     "lobby.playerLeft": "{nick} left the room",
     "lobby.reconnecting": "reconnecting…",
     "lobby.changeCowboy": "← → change cowboy",
+    "lobby.waitingReconnect": "Waiting for {nick} to reconnect... ({seconds}s)",
+    "lobby.backToLobby": "Back to lobby",
 
     // Game
     "game.restart": "R — Restart",

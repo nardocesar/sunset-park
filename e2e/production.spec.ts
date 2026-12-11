@@ -15,7 +15,7 @@ test.describe("Production smoke tests", () => {
     await page.goto("/");
     await page.waitForLoadState("networkidle");
     
-    await expect(page.locator("text=Play solo")).toBeVisible();
+    await expect(page.getByTestId("warm-up-solo")).toBeVisible();
     expect(errors).toEqual([]);
   });
 

@@ -261,7 +261,7 @@ export default function SoloGame({ onComplete }: Props) {
     setMuted(audio.muted());
   };
 
-  const handlePlayWithFriend = (placement: "death" | "cleared") => {
+  const handlePlayWithFriend = (placement: "death" | "cleared" | "solo_header") => {
     trackClientEvent("coop_cta_clicked", { placement });
     markAutoJoin("NEW");
     router.push("/room/NEW");
@@ -275,6 +275,16 @@ export default function SoloGame({ onComplete }: Props) {
             <h1 className="font-western text-5xl text-gold">Try it solo</h1>
             <p className="text-lg max-w-2xl">
               Grab the key, then reach the door!
+            </p>
+            <p className="text-sm text-dust" data-testid="solo-warmup">
+              {t("game.soloWarmup", locale)}{" "}
+              <button
+                type="button"
+                onClick={() => handlePlayWithFriend("solo_header")}
+                className="text-gold underline hover:text-gold/80"
+              >
+                {t("game.playWithFriendLink", locale)}
+              </button>
             </p>
           </div>
 
@@ -345,7 +355,7 @@ export default function SoloGame({ onComplete }: Props) {
               {t("game.soloWarmup", locale)}{" "}
               <button
                 type="button"
-                onClick={() => handlePlayWithFriend("cleared")}
+                onClick={() => handlePlayWithFriend("solo_header")}
                 className="text-gold underline hover:text-gold/80"
               >
                 {t("game.playWithFriendLink", locale)}

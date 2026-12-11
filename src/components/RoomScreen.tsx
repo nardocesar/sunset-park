@@ -106,16 +106,7 @@ function Connected({ code, nick }: { code: string; nick: string }) {
     );
   }
   const hasSunsetPass = player.hasSunsetPass;
-  return (
-    <RoomLobby
-      room={room}
-      you={you}
-      send={send}
-      hasSunsetPass={hasSunsetPass}
-      subscribe={subscribe}
-      notice={notice}
-    />
-  );
+  return <RoomLobby room={room} you={you} send={send} hasSunsetPass={hasSunsetPass} notice={notice} />;
 }
 
 function Shell({ children }: { children: React.ReactNode }) {

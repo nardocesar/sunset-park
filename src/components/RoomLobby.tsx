@@ -14,7 +14,6 @@ type Props = {
   you: string;
   send: (msg: ClientMsg) => void;
   hasSunsetPass?: boolean;
-  subscribe?: (listener: (msg: ServerMsg) => void) => () => void;
   notice?: Extract<ServerMsg, { t: "notice" }> | null;
 };
 
@@ -23,7 +22,7 @@ function getLocale() {
 }
 
 /** Online lobby: each player chooses their cowboy; host picks level and starts. */
-export default function RoomLobby({ room, you, send, hasSunsetPass, subscribe, notice }: Props) {
+export default function RoomLobby({ room, you, send, hasSunsetPass, notice }: Props) {
   const me = room.members.find((m) => m.id === you);
   const isHost = me?.host ?? false;
   const host = room.members.find((m) => m.host);
@@ -31,9 +30,8 @@ export default function RoomLobby({ room, you, send, hasSunsetPass, subscribe, n
   const filled = room.members.length;
   const picked = LEVELS.find((l) => l.slug === room.slug);
   const [copied, setCopied] = useState(false);
-  const [toastNick, setToastNick] = useState<string | null>(null);
   const locale = useSyncExternalStore(() => () => {}, getLocale, () => "en" as Locale);
-  const shownNick = toastNick ?? (notice?.kind === "left" ? notice.nick : null);
+  const toastNick = notice?.kind === "left" ? notice.nick : null;
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -45,13 +43,6 @@ export default function RoomLobby({ room, you, send, hasSunsetPass, subscribe, n
     return () => window.removeEventListener("keydown", onKey);
   }, [send, isHost]);
 
-  useEffect(() => {
-    if (!subscribe) return;
-    return subscribe((msg) => {
-      if (msg.t === "notice" && msg.kind === "left") setToastNick(msg.nick);
-    });
-  }, [subscribe]);
-
   const copy = () => {
     navigator.clipboard?.writeText(location.href).then(() => setCopied(true), () => {});
   };
@@ -60,12 +51,12 @@ export default function RoomLobby({ room, you, send, hasSunsetPass, subscribe, n
 
   return (
     <main className="flex min-h-screen flex-col items-center gap-6 bg-dusk bg-[linear-gradient(to_bottom,#2b1846,#1d1118_420px)] p-6 pb-28 text-sand md:pb-6">
-      {shownNick && (
+      {toastNick && (
         <div
           data-testid="leave-toast"
           className="fixed top-4 left-1/2 z-50 -translate-x-1/2 rounded-lg border-2 border-gold bg-dusk/95 px-4 py-2 text-sm text-sand shadow-lg"
         >
-          {t("lobby.playerLeft", locale, { nick: shownNick })}
+          {t("lobby.playerLeft", locale, { nick: toastNick })}
         </div>
       )}
 

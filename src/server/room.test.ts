@@ -228,17 +228,25 @@ describe("sala — partida", () => {
     expect(b2).toContainEqual({ t: "best", bestMs: 777 });
   });
 
-  it("prazo expira na pausa: remove o jogador, avisa e a partida continua", () => {
+  it("prazo expira na pausa: volta ao lobby sem o jogador e avisa quem saiu", () => {
     const { room, a, b } = playing();
     room.tick(at(10));
     room.disconnect("id1", a.send, at(10));
     expect(b.room().state).toBe("paused");
     room.tick(at(10) + GRACE_MS + 1); // +1: at() é fracionário e a soma perde precisão
     const r = b.room();
-    expect(r.state).toBe("playing");
+    expect(r.state).toBe("lobby");
     expect(r.members.map((m) => [m.nick, m.host])).toEqual([["Bia", true]]);
     expect(b.last("notice")).toEqual({ t: "notice", kind: "left", nick: "Ana" });
-    expect(b.last("resume")).toMatchObject({ t: "resume" });
+  });
+
+  it("durante a pausa qualquer assento pode voltar ao lobby", () => {
+    const { room, a, b } = playing();
+    room.tick(at(10));
+    room.disconnect("id1", a.send, at(10));
+    expect(b.room().state).toBe("paused");
+    expect(room.handle("id3", { t: "toLobby" }, at(10) + 1000)).toBeNull();
+    expect(b.room().state).toBe("lobby");
   });
 
   it("quem entra durante a partida espera e não recebe ticks", () => {

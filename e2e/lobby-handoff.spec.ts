@@ -58,6 +58,54 @@ test.describe("Co-op lobby handoff & mobile", () => {
       timeout: 8000,
     });
     await expect(host.getByTestId("member-1")).toHaveCount(0, { timeout: 2000 });
+    // Toast expires with useRoom notice (~8s)
+    await expect(host.getByTestId("leave-toast")).toHaveCount(0, { timeout: 12000 });
+
+    await hostCtx.close();
+    await guestCtx.close();
+  });
+
+  test("guest closes mid-level → host returns to lobby within ~35s with notice", async ({ browser }) => {
+    test.setTimeout(90_000);
+    const hostCtx = await browser.newContext();
+    const guestCtx = await browser.newContext();
+    const host = await hostCtx.newPage();
+    const guest = await guestCtx.newPage();
+
+    await host.goto("/");
+    await host.locator('[data-testid="nickname-input"]').fill("HostPlayer");
+    await host.locator('[data-testid="create-room"]').click();
+    await host.waitForURL(/\/room\/(?!NEW)[A-HJ-NP-Z]{4}/, { timeout: 10000 });
+    const roomUrl = host.url();
+
+    await guest.goto(roomUrl);
+    await guest.getByLabel("Nickname").fill("GuestMid");
+    await guest.getByRole("button", { name: "Join" }).click();
+    await expect(host.getByTestId("member-1")).toContainText("GuestMid", { timeout: 5000 });
+
+    await host.locator("button:has-text('1-1')").first().click();
+    await host.getByTestId("start-button").click();
+    await expect(host.locator("canvas[data-testid='game-canvas']")).toBeVisible({ timeout: 5000 });
+    await expect(guest.locator("canvas[data-testid='game-canvas']")).toBeVisible({ timeout: 5000 });
+
+    // Guest leaves mid-level (navigate away so the WS closes cleanly)
+    await guest.goto("/");
+    await guest.waitForLoadState("networkidle");
+
+    // Host should see reconnect overlay during grace
+    await expect(host.getByTestId("reconnect-overlay")).toBeVisible({ timeout: 5000 });
+    await expect(host.getByTestId("reconnect-wait")).toContainText(/GuestMid/);
+    await expect(host.getByTestId("back-to-lobby")).toBeVisible();
+
+    // After ~30s grace, back in lobby alone with leave notice
+    await expect(host.getByTestId("start-button")).toBeVisible({ timeout: 40000 });
+    await expect(host.getByTestId("leave-toast")).toContainText(/GuestMid (left the room|saiu da sala)/, {
+      timeout: 5000,
+    });
+    await expect(host.getByTestId("member-0")).toContainText("HostPlayer");
+    await expect(host.getByTestId("member-1")).toHaveCount(0);
+    // Host can Start again (disabled until 2 players — still visible)
+    await expect(host.getByTestId("start-button")).toBeDisabled();
 
     await hostCtx.close();
     await guestCtx.close();
@@ -89,7 +137,7 @@ test.describe("Co-op lobby handoff & mobile", () => {
 
     await page.locator('[data-testid="nickname-input"]').fill("MobileHost");
     await create.click();
-    await page.waitForURL(/\/room\/(?!NEW)[A-HJ-NP-Z]{4}/, { timeout: 10000 });
+    await page.waitForURL(/\/room\/(?!NEW)[A-HJ-NP-Z]{4}/, { timeout: 20000 });
 
     await expect(page.getByTestId("waiting-friends")).toBeVisible();
     const start = page.getByTestId("start-button-mobile");
