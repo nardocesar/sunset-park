@@ -8,7 +8,7 @@ import { VIEW_H, VIEW_W } from "@/game/engine/constants";
 import { drawBackground } from "@/game/render";
 import { CODE_RE, cleanNick } from "@/net/protocol";
 import { usePlayer } from "@/hooks/usePlayer";
-import { detectClientLocale, type Locale } from "@/lib/i18n";
+import { detectClientLocale, t, type Locale } from "@/lib/i18n";
 import AuthModal from "./AuthModal";
 import SunsetPassModal from "./SunsetPassModal";
 import CosmeticsPicker from "./CosmeticsPicker";
@@ -84,7 +84,7 @@ export default function Title() {
 
   return (
     <>
-      <main className="relative flex min-h-screen flex-col items-center justify-center gap-8 overflow-hidden bg-dusk p-6 text-sand">
+      <main className="relative flex min-h-screen flex-col items-center justify-start gap-5 overflow-hidden bg-dusk px-4 pb-8 pt-10 text-sand sm:justify-center sm:gap-8 sm:p-6 sm:pt-6">
         <canvas
           ref={bgRef}
           width={VIEW_W * BG_SCALE}
@@ -93,37 +93,25 @@ export default function Title() {
           className="absolute inset-0 h-full w-full object-cover opacity-70 [image-rendering:pixelated]"
         />
         <div className="relative text-center drop-shadow-[0_3px_0_#1d1118]">
-          <h1 className="font-western text-7xl text-gold sm:text-8xl">Sunset Park</h1>
-          <p className="mt-2 text-sand">Grab the key, open the door and walk in together.</p>
-        </div>
-        
-        {/* Solo play CTA */}
-        <Link
-          href="/solo"
-          className="relative rounded-lg bg-gold/20 border-2 border-gold px-6 py-3 text-center hover:bg-gold/30 transition-colors"
-        >
-          <div className="font-western text-2xl text-gold">▶ Play solo</div>
-          <div className="text-sm text-sand/80">Try it alone first—no account needed</div>
-        </Link>
-
-        {/* Founder Pack promo banner */}
-        <FounderPackBanner />
-
-        <div className="relative text-center text-sm text-dust">
-          <span>or</span>
+          <h1 className="font-western text-6xl text-gold sm:text-8xl">Sunset Park</h1>
+          <p data-testid="home-subhead" className="mt-2 text-base text-sand sm:text-lg">
+            {t("title.subtitle", locale)}
+          </p>
+          <p className="mt-1 hidden text-sm text-dust sm:block">{t("title.tagline", locale)}</p>
         </div>
 
         <form
-          className="relative grid w-full max-w-sm gap-4 rounded-lg bg-dusk/85 p-5"
+          className="relative grid w-full max-w-sm gap-3 rounded-lg bg-dusk/85 p-4 sm:gap-4 sm:p-5"
           onSubmit={(e) => {
             e.preventDefault();
             if (valid) go("NEW");
           }}
         >
           <label className="grid gap-1 text-sm">
-            Nickname
+            {t("title.nickname", locale)}
             <input
               data-testid="nickname-input"
+              aria-label="Nickname"
               value={nick}
               onChange={(e) => setTyped(e.target.value)}
               maxLength={16}
@@ -132,10 +120,11 @@ export default function Title() {
           </label>
           <button
             type="submit"
+            data-testid="create-room"
             disabled={!valid}
-            className="rounded bg-gold px-4 py-2 font-western text-xl text-dusk disabled:opacity-40"
+            className="rounded bg-gold px-4 py-3 font-western text-2xl text-dusk disabled:opacity-40 sm:text-3xl"
           >
-            Create room
+            {t("title.createRoom", locale)}
           </button>
           {player.hasSunsetPass && (
             <button
@@ -149,7 +138,7 @@ export default function Title() {
           )}
           <div className="flex items-end gap-2">
             <label className="grid flex-1 gap-1 text-sm">
-              Room code
+              {t("title.joinRoom", locale)}
               <input
                 value={code}
                 onChange={(e) => setCode(e.target.value.toUpperCase())}
@@ -163,11 +152,11 @@ export default function Title() {
               onClick={() => go(code)}
               className="rounded border-2 border-gold px-4 py-2 font-western text-lg text-gold disabled:opacity-40"
             >
-              Join
+              {t("title.join", locale)}
             </button>
           </div>
 
-          <div className="border-t border-plank-edge pt-4 mt-2 space-y-2">
+          <div className="border-t border-plank-edge pt-3 mt-1 space-y-2">
             {player.authenticated ? (
               <>
                 <div className="text-center text-sm text-sand/80">
@@ -190,7 +179,7 @@ export default function Title() {
                 onClick={() => setShowAuthModal(true)}
                 className="w-full rounded border-2 border-gold px-4 py-2 text-gold hover:bg-gold/10 transition-colors"
               >
-                Sign in with email
+                {t("title.signIn", locale)}
               </button>
             )}
 
@@ -202,11 +191,26 @@ export default function Title() {
                 }}
                 className="w-full rounded bg-gold/20 border-2 border-gold px-4 py-2 font-western text-gold hover:bg-gold/30 transition-colors text-center block"
               >
-                ⭐ Sunset Pass
+                ⭐ {t("title.sunsetPass", locale)}
               </Link>
             )}
           </div>
         </form>
+
+        {/* Solo becomes secondary CTA */}
+        <Link
+          href="/solo"
+          data-testid="warm-up-solo"
+          className="relative rounded-lg border border-plank-edge/60 bg-dusk/60 px-5 py-2 text-center hover:bg-dusk/80 transition-colors"
+        >
+          <div className="font-western text-lg text-sand/90">{t("title.warmUpSolo", locale)}</div>
+          <div className="text-xs text-dust">{t("title.warmUpSoloHint", locale)}</div>
+        </Link>
+
+        {/* Founder Pack below the room form */}
+        <div className="relative w-full max-w-sm">
+          <FounderPackBanner />
+        </div>
       </main>
 
       <AuthModal isOpen={showAuthModal} onClose={() => setShowAuthModal(false)} locale={locale} />

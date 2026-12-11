@@ -174,8 +174,7 @@ test.describe("Solo to co-op flow", () => {
     
     // Player 1 starts match
     await player1.waitForTimeout(500);
-    const startButton = player1.locator("button:has-text('Start')").or(player1.locator("button:has-text('Começar')"));
-    await startButton.click();
+    await player1.getByTestId("start-button").click();
     
     // Both players should see game canvas
     await expect(player1.locator("canvas[data-testid='game-canvas']")).toBeVisible({ timeout: 5000 });

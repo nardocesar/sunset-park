@@ -261,7 +261,7 @@ export default function SoloGame({ onComplete }: Props) {
     setMuted(audio.muted());
   };
 
-  const handlePlayWithFriend = (placement: "death" | "cleared") => {
+  const handlePlayWithFriend = (placement: "death" | "cleared" | "solo_header") => {
     trackClientEvent("coop_cta_clicked", { placement });
     markAutoJoin("NEW");
     router.push("/room/NEW");
@@ -275,6 +275,16 @@ export default function SoloGame({ onComplete }: Props) {
             <h1 className="font-western text-5xl text-gold">Try it solo</h1>
             <p className="text-lg max-w-2xl">
               Grab the key, then reach the door!
+            </p>
+            <p className="text-sm text-dust" data-testid="solo-warmup">
+              {t("game.soloWarmup", locale)}{" "}
+              <button
+                type="button"
+                onClick={() => handlePlayWithFriend("solo_header")}
+                className="text-gold underline hover:text-gold/80"
+              >
+                {t("game.playWithFriendLink", locale)}
+              </button>
             </p>
           </div>
 
@@ -328,15 +338,29 @@ export default function SoloGame({ onComplete }: Props) {
     <main className="flex min-h-screen items-center justify-center bg-dusk p-4">
       <div className="flex w-full max-w-[960px] flex-col gap-3">
         <div className="flex items-center justify-between text-sm text-sand">
-          <div className="flex items-center gap-3">
-            <span className="font-western text-base text-gold">{def.name}</span>
-            <Link
-              href="/apoie?src=solo_header"
-              onClick={() => trackClientEvent("pass_clicked", { placement: "solo_header" })}
-              className="text-xs text-dust hover:text-sand underline"
-            >
-              {t("pass.support", locale)}
-            </Link>
+          <div className="flex flex-col gap-1">
+            <div className="flex items-center gap-3">
+              <span className="font-western text-base text-gold">{def.name}</span>
+              <Link
+                href="/apoie?src=solo_header"
+                target="_blank"
+                rel="noopener noreferrer"
+                onClick={() => trackClientEvent("pass_clicked", { placement: "solo_header" })}
+                className="text-xs text-dust hover:text-sand underline"
+              >
+                {t("pass.support", locale)}
+              </Link>
+            </div>
+            <p className="text-xs text-dust">
+              {t("game.soloWarmup", locale)}{" "}
+              <button
+                type="button"
+                onClick={() => handlePlayWithFriend("solo_header")}
+                className="text-gold underline hover:text-gold/80"
+              >
+                {t("game.playWithFriendLink", locale)}
+              </button>
+            </p>
           </div>
           <span className="flex items-center gap-3">
             <span className="tabular-nums">
@@ -438,6 +462,8 @@ export default function SoloGame({ onComplete }: Props) {
                   </button>
                   <Link
                     href="/apoie?src=solo_clear"
+                    target="_blank"
+                    rel="noopener noreferrer"
                     onClick={() => {
                       trackClientEvent("pass_clicked", { placement: "solo_clear" });
                     }}

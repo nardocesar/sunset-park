@@ -67,14 +67,29 @@ function getLocale() {
 export default function OnlineGame({ start, you, isHost, nicks, cosmetics, send, subscribe }: Props) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const [hud, setHud] = useState({ elapsed: 0, resets: 0, countdown: 0 });
-  const [paused, setPaused] = useState<string[] | null>(null);
+  const [paused, setPaused] = useState<{ ids: string[]; seconds: number } | null>(null);
   const [cleared, setCleared] = useState<{ timeMs: number; bestMs: number | null } | null>(null);
   const [bestMs, setBestMs] = useState<number | null>(null);
   const [muted, setMuted] = useState(false);
+  const [leftNick, setLeftNick] = useState<string | null>(null);
   const locale = useSyncExternalStore(() => () => {}, getLocale, () => "en" as Locale);
   const clearsThisSession = useSyncExternalStore(subscribeSession, getClearsThisSession, () => 0);
   const showedSupportOnce = useSyncExternalStore(subscribeSession, getShowedSupportOnce, () => false);
   const def = LEVELS.find((l) => l.slug === start.slug)!;
+
+  useEffect(() => {
+    if (!leftNick) return;
+    const id = setTimeout(() => setLeftNick(null), 8000);
+    return () => clearTimeout(id);
+  }, [leftNick]);
+
+  useEffect(() => {
+    if (!paused) return;
+    const id = setInterval(() => {
+      setPaused((p) => (p && p.seconds > 0 ? { ...p, seconds: p.seconds - 1 } : p));
+    }, 1000);
+    return () => clearInterval(id);
+  }, [paused?.ids.join(",")]);
 
   useEffect(() => {
     const ctx = canvasRef.current?.getContext("2d");
@@ -121,7 +136,7 @@ export default function OnlineGame({ start, you, isHost, nicks, cosmetics, send,
           break;
         case "paused":
           isPaused = true;
-          setPaused(msg.ids);
+          setPaused({ ids: msg.ids, seconds: Math.ceil(msg.ms / 1000) });
           break;
         case "resume":
           isPaused = false;
@@ -137,6 +152,9 @@ export default function OnlineGame({ start, you, isHost, nicks, cosmetics, send,
           const n = parseInt(sessionStorage.getItem(CLEAR_COUNT_KEY) || "0", 10) + 1;
           sessionStorage.setItem(CLEAR_COUNT_KEY, String(n));
           notifySession();
+          break;
+        case "notice":
+          if (msg.kind === "left") setLeftNick(msg.nick);
           break;
       }
     });
@@ -197,6 +215,14 @@ export default function OnlineGame({ start, you, isHost, nicks, cosmetics, send,
 
   return (
     <main className="flex min-h-screen items-center justify-center bg-dusk p-4">
+      {leftNick && (
+        <div
+          data-testid="leave-toast"
+          className="fixed top-4 left-1/2 z-50 -translate-x-1/2 rounded-lg border-2 border-gold bg-dusk/95 px-4 py-2 text-sm text-sand shadow-lg"
+        >
+          {t("lobby.playerLeft", locale, { nick: leftNick })}
+        </div>
+      )}
       <div className="flex w-full max-w-[960px] flex-col gap-3">
         <div className="flex items-center justify-between text-sm text-sand">
           <span className="font-western text-base text-gold">
@@ -233,9 +259,25 @@ export default function OnlineGame({ start, you, isHost, nicks, cosmetics, send,
             </div>
           )}
           {paused && (
-            <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 rounded-lg bg-dusk/75 text-sand">
+            <div
+              data-testid="reconnect-overlay"
+              className="absolute inset-0 flex flex-col items-center justify-center gap-4 rounded-lg bg-dusk/85 text-sand p-6"
+            >
               <p className="font-western text-3xl text-gold">Paused</p>
-              <p>Waiting for {paused.map((id) => nicks[id] ?? "a player").join(", ")} to reconnect (up to 30 s)…</p>
+              <p data-testid="reconnect-wait" className="text-center max-w-md">
+                {t("lobby.waitingReconnect", locale, {
+                  nick: paused.ids.map((id) => nicks[id] ?? "?").join(", "),
+                  seconds: paused.seconds,
+                })}
+              </p>
+              <button
+                type="button"
+                data-testid="back-to-lobby"
+                onClick={() => send({ t: "toLobby" })}
+                className="rounded border-2 border-gold px-6 py-2 font-western text-lg text-gold hover:bg-gold/10"
+              >
+                {t("lobby.backToLobby", locale)}
+              </button>
             </div>
           )}
           {cleared && (

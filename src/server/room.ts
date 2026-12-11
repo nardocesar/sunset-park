@@ -6,8 +6,10 @@ import type { ClientMsg, ErrorCode, RoomView, ServerMsg } from "@/net/protocol";
 import { createMatch, type Match } from "./match";
 import { trackServerEvent } from "@/lib/analyticsServer";
 
-/** Quanto tempo um desconectado mantém o lugar (F5, queda de Wi-Fi). */
+/** Quanto tempo um desconectado mantém o lugar em partida (F5, queda de Wi-Fi). */
 export const GRACE_MS = 30_000;
+/** No lobby, o anfitrião/membro some mais rápido para a sala não ficar congelada. */
+export const LOBBY_GRACE_MS = 5_000;
 /** Sala sem ninguém conectado por este tempo é removida. */
 export const EMPTY_MS = 60_000;
 /** Depois de concluir a fase, todos voltam ao lobby. */
@@ -52,6 +54,11 @@ export function createRoom(code: string, deps: RoomDeps, now: number, customName
   const roomCustomName: string | undefined = customName;
 
   const find = (id: string) => members.find((m) => m.id === id);
+  const promoteHost = () => {
+    const live = members.filter((m) => m.send);
+    const rest = members.filter((m) => !m.send);
+    if (live.length && members[0] !== live[0]) members = [...live, ...rest];
+  };
   const view = (): RoomView => ({
     code,
     state,
@@ -76,17 +83,20 @@ export function createRoom(code: string, deps: RoomDeps, now: number, customName
     for (const id of seats) find(id)?.send?.(msg);
   };
   const sendRoom = () => broadcast({ t: "room", room: view() });
+  const noticeLeft = (nick: string) => broadcast({ t: "notice", kind: "left", nick });
   const startMsg = (): ServerMsg => ({ t: "start", slug: slug!, seats: seats.map((id) => ({ id, cowboy: find(id)!.cowboy })) });
   const offlineSeats = () => seats.filter((id) => !find(id)?.send);
   const pausedMsg = (now: number): ServerMsg => {
-    const since = Math.min(...offlineSeats().map((id) => find(id)!.offSince));
-    return { t: "paused", ids: offlineSeats(), ms: Math.max(0, since + GRACE_MS - now) };
+    const ids = offlineSeats();
+    const since = Math.min(...ids.map((id) => find(id)!.offSince));
+    return { t: "paused", ids, ms: Math.max(0, since + GRACE_MS - now) };
   };
   const toLobby = () => {
     state = "lobby";
     match = null;
     seats = [];
     clearedAt = null;
+    promoteHost();
   };
 
   function join(nick: string, token: string | null, send: Send, now: number, entitlements?: { badge: boolean; cosmetics: { hat?: string; color?: string; trail?: boolean } }): JoinResult {
@@ -199,8 +209,9 @@ export function createRoom(code: string, deps: RoomDeps, now: number, customName
         return null;
       }
       case "toLobby":
-        if (!isHost) return "not_host";
+        // Host always; during pause any seated player can bail so the room isn't frozen
         if (state === "lobby") return "bad_state";
+        if (!isHost && !(state === "paused" && seats.includes(id))) return "not_host";
         toLobby();
         sendRoom();
         return null;
@@ -224,10 +235,16 @@ export function createRoom(code: string, deps: RoomDeps, now: number, customName
   }
 
   function tick(now: number) {
-    const expired = members.filter((m) => !m.send && now - m.offSince >= GRACE_MS);
+    const grace = state === "lobby" ? LOBBY_GRACE_MS : GRACE_MS;
+    const expired = members.filter((m) => !m.send && m.offSince > 0 && now - m.offSince >= grace);
     if (expired.length) {
+      const endedMatch = expired.some((m) => seats.includes(m.id));
+      for (const m of expired) noticeLeft(m.nick);
       members = members.filter((m) => !expired.includes(m));
-      if (expired.some((m) => seats.includes(m.id))) toLobby(); // a partida não continua sem ele
+      // Mid-level leave: return remaining players to lobby (level would be unfinishable otherwise)
+      if (endedMatch && match) toLobby();
+      else promoteHost();
+      if (!members.some((x) => x.send)) emptySince = now;
       sendRoom();
     }
     if (!match || state !== "playing") return;

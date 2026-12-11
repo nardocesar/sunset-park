@@ -6,7 +6,8 @@ export const translations = {
   pt: {
     // Title screen
     "title.welcome": "Sunset Park",
-    "title.subtitle": "Jogo cooperativo online de 2 a 8 jogadores",
+    "title.subtitle": "Puzzle de plataforma co-op grátis para 2 a 8 amigos",
+    "title.tagline": "Peguem a chave, abram a porta e entrem juntos.",
     "title.nickname": "Apelido",
     "title.createRoom": "Criar sala",
     "title.joinRoom": "Código da sala",
@@ -14,16 +15,30 @@ export const translations = {
     "title.or": "ou",
     "title.signIn": "Entrar com email",
     "title.sunsetPass": "Sunset Pass",
+    "title.warmUpSolo": "Aquecer no solo",
+    "title.warmUpSoloHint": "Experimente sozinho — sem conta",
 
     // Lobby
     "lobby.waiting": "Esperando jogadores...",
     "lobby.host": "Anfitrião",
     "lobby.ready": "Pronto",
     "lobby.start": "Começar",
+    "lobby.needsPlayers": "Precisa de 2 jogadores",
     "lobby.pickLevel": "Escolher fase",
+    "lobby.pickOrRandom": "Escolha uma fase ou aperte Aleatória.",
+    "lobby.waitingHostPick": "Esperando {host} escolher a fase…",
+    "lobby.waitingHostStart": "Esperando {host} começar",
+    "lobby.waitingFriends": "Esperando amigos ({count}/8)",
     "lobby.random": "Aleatória",
     "lobby.invite": "Convidar",
+    "lobby.copyLink": "Copiar link do convite",
+    "lobby.linkCopied": "Link copiado!",
     "lobby.shareWhatsApp": "Compartilhar no WhatsApp",
+    "lobby.playerLeft": "{nick} saiu da sala",
+    "lobby.reconnecting": "reconectando…",
+    "lobby.changeCowboy": "← → trocar cowboy",
+    "lobby.waitingReconnect": "Aguardando {nick} reconectar... ({seconds}s)",
+    "lobby.backToLobby": "Voltar ao lobby",
 
     // Game
     "game.restart": "R — Reiniciar",
@@ -41,6 +56,8 @@ export const translations = {
     "game.niceWork": "Bom trabalho!",
     "game.realAdventure": "Mas a verdadeira aventura precisa de amigos.",
     "game.coopPuzzles": "65 fases de quebra-cabeças cooperativos esperam—convide alguém para jogar junto!",
+    "game.soloWarmup": "Feito para 2 a 8 amigos - isto é o aquecimento",
+    "game.playWithFriendLink": "Jogar com um amigo",
 
     // Sunset Pass
     "pass.title": "Sunset Pass",
@@ -96,7 +113,8 @@ export const translations = {
   en: {
     // Title screen
     "title.welcome": "Sunset Park",
-    "title.subtitle": "Online co-op game for 2 to 8 players",
+    "title.subtitle": "Free co-op puzzle platformer for 2 to 8 friends",
+    "title.tagline": "Grab the key, open the door and walk in together.",
     "title.nickname": "Nickname",
     "title.createRoom": "Create room",
     "title.joinRoom": "Room code",
@@ -104,16 +122,30 @@ export const translations = {
     "title.or": "or",
     "title.signIn": "Sign in with email",
     "title.sunsetPass": "Sunset Pass",
+    "title.warmUpSolo": "Warm up solo",
+    "title.warmUpSoloHint": "Try it alone first—no account needed",
 
     // Lobby
     "lobby.waiting": "Waiting for players...",
     "lobby.host": "Host",
     "lobby.ready": "Ready",
     "lobby.start": "Start",
+    "lobby.needsPlayers": "Needs 2 players",
     "lobby.pickLevel": "Pick level",
+    "lobby.pickOrRandom": "Pick a level or press Random.",
+    "lobby.waitingHostPick": "Waiting for {host} to pick a level…",
+    "lobby.waitingHostStart": "Waiting for {host} to start",
+    "lobby.waitingFriends": "Waiting for friends ({count}/8)",
     "lobby.random": "Random",
     "lobby.invite": "Invite",
+    "lobby.copyLink": "Copy invite link",
+    "lobby.linkCopied": "Link copied!",
     "lobby.shareWhatsApp": "Share on WhatsApp",
+    "lobby.playerLeft": "{nick} left the room",
+    "lobby.reconnecting": "reconnecting…",
+    "lobby.changeCowboy": "← → change cowboy",
+    "lobby.waitingReconnect": "Waiting for {nick} to reconnect... ({seconds}s)",
+    "lobby.backToLobby": "Back to lobby",
 
     // Game
     "game.restart": "R — Restart",
@@ -131,6 +163,8 @@ export const translations = {
     "game.niceWork": "Nice work!",
     "game.realAdventure": "But the real adventure needs friends.",
     "game.coopPuzzles": "65 levels of co-op puzzles await—invite someone to play together!",
+    "game.soloWarmup": "Built for 2 to 8 friends - this is the warm-up",
+    "game.playWithFriendLink": "Play with a friend",
 
     // Sunset Pass
     "pass.title": "Sunset Pass",
@@ -200,6 +234,16 @@ export function detectClientLocale(): Locale {
   return "en";
 }
 
-export function t(key: keyof (typeof translations)["pt"], locale: Locale = "en"): string {
-  return translations[locale][key] || translations.en[key] || key;
+export function t(
+  key: keyof (typeof translations)["pt"],
+  locale: Locale = "en",
+  vars?: Record<string, string | number>,
+): string {
+  let out: string = translations[locale][key] || translations.en[key] || key;
+  if (vars) {
+    for (const [k, v] of Object.entries(vars)) {
+      out = out.replaceAll(`{${k}}`, String(v));
+    }
+  }
+  return out;
 }
