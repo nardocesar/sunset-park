@@ -19,6 +19,7 @@ export function useRoom(code: string, nick: string) {
   const [error, setError] = useState<ErrorCode | null>(null);
   const [online, setOnline] = useState(false);
   const [start, setStart] = useState<StartMsg | null>(null);
+  const [notice, setNotice] = useState<Extract<ServerMsg, { t: "notice" }> | null>(null);
   const conn = useRef<Connection | null>(null);
   const log = useRef<ServerMsg[]>([]);
   const listeners = useRef(new Set<Listener>());
@@ -84,6 +85,10 @@ export function useRoom(code: string, nick: string) {
             log.current = [];
             setStart(msg);
             return;
+          case "notice":
+            setNotice(msg);
+            for (const l of listeners.current) l(msg);
+            return;
           case "pong":
             break;
           default:
@@ -103,5 +108,5 @@ export function useRoom(code: string, nick: string) {
     return () => void listeners.current.delete(l);
   }, []);
 
-  return { room, you, error, online, start, send, subscribe };
+  return { room, you, error, online, start, notice, send, subscribe };
 }

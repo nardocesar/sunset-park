@@ -68,7 +68,7 @@ const FATAL = {
 };
 
 function Connected({ code, nick }: { code: string; nick: string }) {
-  const { room, you, error, start, send, subscribe } = useRoom(code, nick);
+  const { room, you, error, start, notice, send, subscribe } = useRoom(code, nick);
   const player = usePlayer();
   if (error === "not_found" || error === "full" || error === "busy")
     return (
@@ -106,7 +106,16 @@ function Connected({ code, nick }: { code: string; nick: string }) {
     );
   }
   const hasSunsetPass = player.hasSunsetPass;
-  return <RoomLobby room={room} you={you} send={send} hasSunsetPass={hasSunsetPass} />;
+  return (
+    <RoomLobby
+      room={room}
+      you={you}
+      send={send}
+      hasSunsetPass={hasSunsetPass}
+      subscribe={subscribe}
+      notice={notice}
+    />
+  );
 }
 
 function Shell({ children }: { children: React.ReactNode }) {

@@ -71,10 +71,17 @@ export default function OnlineGame({ start, you, isHost, nicks, cosmetics, send,
   const [cleared, setCleared] = useState<{ timeMs: number; bestMs: number | null } | null>(null);
   const [bestMs, setBestMs] = useState<number | null>(null);
   const [muted, setMuted] = useState(false);
+  const [leftNick, setLeftNick] = useState<string | null>(null);
   const locale = useSyncExternalStore(() => () => {}, getLocale, () => "en" as Locale);
   const clearsThisSession = useSyncExternalStore(subscribeSession, getClearsThisSession, () => 0);
   const showedSupportOnce = useSyncExternalStore(subscribeSession, getShowedSupportOnce, () => false);
   const def = LEVELS.find((l) => l.slug === start.slug)!;
+
+  useEffect(() => {
+    if (!leftNick) return;
+    const id = setTimeout(() => setLeftNick(null), 4000);
+    return () => clearTimeout(id);
+  }, [leftNick]);
 
   useEffect(() => {
     const ctx = canvasRef.current?.getContext("2d");
@@ -138,6 +145,9 @@ export default function OnlineGame({ start, you, isHost, nicks, cosmetics, send,
           sessionStorage.setItem(CLEAR_COUNT_KEY, String(n));
           notifySession();
           break;
+        case "notice":
+          if (msg.kind === "left") setLeftNick(msg.nick);
+          break;
       }
     });
     const pinger = setInterval(ping, PING_MS);
@@ -197,6 +207,14 @@ export default function OnlineGame({ start, you, isHost, nicks, cosmetics, send,
 
   return (
     <main className="flex min-h-screen items-center justify-center bg-dusk p-4">
+      {leftNick && (
+        <div
+          data-testid="leave-toast"
+          className="fixed top-4 left-1/2 z-50 -translate-x-1/2 rounded-lg border-2 border-gold bg-dusk/95 px-4 py-2 text-sm text-sand shadow-lg"
+        >
+          {t("lobby.playerLeft", locale, { nick: leftNick })}
+        </div>
+      )}
       <div className="flex w-full max-w-[960px] flex-col gap-3">
         <div className="flex items-center justify-between text-sm text-sand">
           <span className="font-western text-base text-gold">

@@ -6,8 +6,10 @@ import type { ClientMsg, ErrorCode, RoomView, ServerMsg } from "@/net/protocol";
 import { createMatch, type Match } from "./match";
 import { trackServerEvent } from "@/lib/analyticsServer";
 
-/** Quanto tempo um desconectado mantém o lugar (F5, queda de Wi-Fi). */
+/** Quanto tempo um desconectado mantém o lugar em partida (F5, queda de Wi-Fi). */
 export const GRACE_MS = 30_000;
+/** No lobby, o anfitrião/membro some mais rápido para a sala não ficar congelada. */
+export const LOBBY_GRACE_MS = 5_000;
 /** Sala sem ninguém conectado por este tempo é removida. */
 export const EMPTY_MS = 60_000;
 /** Depois de concluir a fase, todos voltam ao lobby. */
@@ -33,9 +35,13 @@ type Member = {
   cowboy: number; 
   send: Send | null; 
   offSince: number;
+  /** Saiu de vez no meio da partida: assento fica inerte (input 0) para a fase terminar. */
+  abandoned?: boolean;
   badge?: boolean;
   cosmetics?: { hat?: string; color?: string; trail?: boolean };
 };
+
+const noopSend: Send = () => {};
 
 /** Regras de uma sala. Sem sockets nem relógio: quem chama passa `send` e `now`. */
 export function createRoom(code: string, deps: RoomDeps, now: number, customName?: string) {
@@ -52,41 +58,62 @@ export function createRoom(code: string, deps: RoomDeps, now: number, customName
   const roomCustomName: string | undefined = customName;
 
   const find = (id: string) => members.find((m) => m.id === id);
+  /** Membros visíveis no lobby: abandonados no meio da fase somem da lista. */
+  const visibleMembers = () => members.filter((m) => !m.abandoned);
+  const promoteHost = () => {
+    const live = visibleMembers().filter((m) => m.send && m.send !== noopSend);
+    const rest = members.filter((m) => !live.includes(m));
+    if (live.length && members[0] !== live[0]) members = [...live, ...rest];
+  };
   const view = (): RoomView => ({
     code,
     state,
     slug,
     customName: roomCustomName,
-    members: members.map((m, i) => ({
+    members: visibleMembers().map((m, i) => ({
       id: m.id,
       nick: m.nick,
       cowboy: m.cowboy,
       host: i === 0,
-      online: m.send !== null,
+      online: m.send !== null && m.send !== noopSend,
       playing: seats.includes(m.id),
       badge: m.badge,
       cosmetics: m.cosmetics,
     })),
   });
   const broadcast = (msg: ServerMsg) => {
-    for (const m of members) m.send?.(msg);
+    for (const m of members) {
+      if (m.send && m.send !== noopSend) m.send(msg);
+    }
   };
-  /** Mensagens da partida só para quem está jogando. */
+  /** Mensagens da partida só para quem está jogando (e ainda conectado). */
   const toSeats = (msg: ServerMsg) => {
-    for (const id of seats) find(id)?.send?.(msg);
+    for (const id of seats) {
+      const m = find(id);
+      if (m?.send && m.send !== noopSend) m.send(msg);
+    }
   };
   const sendRoom = () => broadcast({ t: "room", room: view() });
+  const noticeLeft = (nick: string) => broadcast({ t: "notice", kind: "left", nick });
   const startMsg = (): ServerMsg => ({ t: "start", slug: slug!, seats: seats.map((id) => ({ id, cowboy: find(id)!.cowboy })) });
-  const offlineSeats = () => seats.filter((id) => !find(id)?.send);
+  const offlineSeats = () =>
+    seats.filter((id) => {
+      const m = find(id);
+      return !m || (!m.abandoned && !m.send);
+    });
   const pausedMsg = (now: number): ServerMsg => {
-    const since = Math.min(...offlineSeats().map((id) => find(id)!.offSince));
-    return { t: "paused", ids: offlineSeats(), ms: Math.max(0, since + GRACE_MS - now) };
+    const ids = offlineSeats();
+    const since = Math.min(...ids.map((id) => find(id)!.offSince));
+    return { t: "paused", ids, ms: Math.max(0, since + GRACE_MS - now) };
   };
   const toLobby = () => {
     state = "lobby";
     match = null;
     seats = [];
     clearedAt = null;
+    // Drop abandoned seats once the level is over
+    members = members.filter((m) => !m.abandoned);
+    promoteHost();
   };
 
   function join(nick: string, token: string | null, send: Send, now: number, entitlements?: { badge: boolean; cosmetics: { hat?: string; color?: string; trail?: boolean } }): JoinResult {
@@ -137,21 +164,21 @@ export function createRoom(code: string, deps: RoomDeps, now: number, customName
     if (!m || m.send !== send) return; // socket antigo de quem já reconectou
     m.send = null;
     m.offSince = now;
-    if (match && seats.includes(id) && clearedAt === null) {
+    if (match && seats.includes(id) && clearedAt === null && !m.abandoned) {
       if (state === "playing") {
         state = "paused";
         match.pause();
       }
       toSeats(pausedMsg(now));
     }
-    if (!members.some((x) => x.send)) emptySince = now;
+    if (!members.some((x) => x.send && x.send !== noopSend)) emptySince = now;
     sendRoom();
   }
 
   function handle(id: string, msg: ClientMsg, now: number): ErrorCode | "drop" | null {
     const m = find(id);
-    if (!m) return "drop";
-    const isHost = members[0] === m;
+    if (!m || m.abandoned) return "drop";
+    const isHost = visibleMembers()[0] === m;
     switch (msg.t) {
       case "cowboy": {
         if (state !== "lobby") return "bad_state";
@@ -173,7 +200,7 @@ export function createRoom(code: string, deps: RoomDeps, now: number, customName
       }
       case "start": {
         if (!isHost) return "not_host";
-        const online = members.filter((x) => x.send);
+        const online = visibleMembers().filter((x) => x.send && x.send !== noopSend);
         if (state !== "lobby" || !slug || online.length < 2) return "bad_state";
         const def = deps.levels.find((l) => l.slug === slug)!;
         seats = online.map((x) => x.id);
@@ -224,10 +251,26 @@ export function createRoom(code: string, deps: RoomDeps, now: number, customName
   }
 
   function tick(now: number) {
-    const expired = members.filter((m) => !m.send && now - m.offSince >= GRACE_MS);
+    const grace = state === "lobby" ? LOBBY_GRACE_MS : GRACE_MS;
+    const expired = members.filter((m) => !m.abandoned && !m.send && m.offSince > 0 && now - m.offSince >= grace);
     if (expired.length) {
-      members = members.filter((m) => !expired.includes(m));
-      if (expired.some((m) => seats.includes(m.id))) toLobby(); // a partida não continua sem ele
+      for (const m of expired) {
+        noticeLeft(m.nick);
+        if (match && seats.includes(m.id) && clearedAt === null) {
+          // Mid-level: keep the seat inert so remaining players can finish
+          m.abandoned = true;
+          m.send = noopSend;
+          m.offSince = 0;
+        } else {
+          members = members.filter((x) => x !== m);
+        }
+      }
+      promoteHost();
+      if (!members.some((x) => x.send && x.send !== noopSend)) emptySince = now;
+      if (match && state === "paused" && offlineSeats().length === 0) {
+        state = "playing";
+        toSeats(match.resume(now));
+      }
       sendRoom();
     }
     if (!match || state !== "playing") return;

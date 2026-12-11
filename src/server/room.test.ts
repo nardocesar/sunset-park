@@ -4,7 +4,7 @@ import type { RoomView, ServerMsg } from "@/net/protocol";
 import { RIGHT } from "@/net/bits";
 import { STEP_MS } from "@/net/clock";
 import { COUNTDOWN_MS } from "./match";
-import { CLEARED_MS, createRoom, EMPTY_MS, GRACE_MS } from "./room";
+import { CLEARED_MS, createRoom, EMPTY_MS, GRACE_MS, LOBBY_GRACE_MS } from "./room";
 import { TINY } from "./testing/tiny";
 
 function setup() {
@@ -86,17 +86,44 @@ describe("sala — lobby", () => {
     expect(room.handle("id1", { t: "pick", slug: "99-9" }, 0)).toBe("bad_state");
   });
 
-  it("desconectado mantém o lugar por GRACE_MS; depois sai e o anfitrião passa adiante", () => {
+  it("desconectado no lobby mantém o lugar por LOBBY_GRACE_MS; depois sai e o anfitrião passa adiante", () => {
     const { room, client } = setup();
     const a = client();
     const b = client();
     room.join("Ana", null, a.send, 0);
     room.join("Bia", null, b.send, 0);
     room.disconnect("id1", a.send, 1000);
-    room.tick(1000 + GRACE_MS - 1);
+    room.tick(1000 + LOBBY_GRACE_MS - 1);
     expect(b.room().members[0]).toMatchObject({ nick: "Ana", online: false, host: true });
-    room.tick(1000 + GRACE_MS);
+    room.tick(1000 + LOBBY_GRACE_MS);
     expect(b.room().members).toEqual([expect.objectContaining({ nick: "Bia", host: true })]);
+    expect(b.last("notice")).toEqual({ t: "notice", kind: "left", nick: "Ana" });
+  });
+
+  it("convidado vira anfitrião em ~5s se o host sair do lobby", () => {
+    const { room, client } = setup();
+    const host = client();
+    const guest = client();
+    room.join("Host", null, host.send, 0);
+    room.join("Guest", null, guest.send, 0);
+    room.disconnect("id1", host.send, 100);
+    expect(guest.room().members.find((m) => m.nick === "Guest")!.host).toBe(false);
+    room.tick(100 + LOBBY_GRACE_MS);
+    expect(guest.room().members).toEqual([expect.objectContaining({ nick: "Guest", host: true, online: true })]);
+  });
+
+  it("Start só inclui membros online (desconectado no lobby não entra na partida)", () => {
+    const { room, client } = setup();
+    const a = client();
+    const b = client();
+    const c = client();
+    room.join("Ana", null, a.send, 0);
+    room.join("Bia", null, b.send, 0);
+    room.join("Cris", null, c.send, 0);
+    room.disconnect("id5", c.send, 50); // Cris offline but still in grace
+    room.handle("id1", { t: "pick", slug: "99-1" }, 50);
+    expect(room.handle("id1", { t: "start" }, 50)).toBeNull();
+    expect(a.last("start")!.seats.map((s) => s.id)).toEqual(["id1", "id3"]);
   });
 
   it("fechar o socket antigo não derruba quem já reconectou", () => {
@@ -201,15 +228,17 @@ describe("sala — partida", () => {
     expect(b2).toContainEqual({ t: "best", bestMs: 777 });
   });
 
-  it("prazo expira na pausa: volta ao lobby sem ele e o próximo vira anfitrião", () => {
+  it("prazo expira na pausa: remove o jogador, avisa e a partida continua", () => {
     const { room, a, b } = playing();
     room.tick(at(10));
     room.disconnect("id1", a.send, at(10));
     expect(b.room().state).toBe("paused");
     room.tick(at(10) + GRACE_MS + 1); // +1: at() é fracionário e a soma perde precisão
     const r = b.room();
-    expect(r.state).toBe("lobby");
+    expect(r.state).toBe("playing");
     expect(r.members.map((m) => [m.nick, m.host])).toEqual([["Bia", true]]);
+    expect(b.last("notice")).toEqual({ t: "notice", kind: "left", nick: "Ana" });
+    expect(b.last("resume")).toMatchObject({ t: "resume" });
   });
 
   it("quem entra durante a partida espera e não recebe ticks", () => {

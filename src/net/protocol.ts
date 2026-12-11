@@ -44,6 +44,7 @@ export type ServerMsg =
   | { t: "resume"; s: number; inMs: number }
   | { t: "best"; bestMs: number | null }
   | { t: "cleared"; timeMs: number; bestMs: number | null }
+  | { t: "notice"; kind: "left"; nick: string }
   | { t: "pong"; at: number; frame: number };
 
 export const MAX_NICK = 16;
